@@ -466,9 +466,77 @@
     .tech-report-box { margin-top: 10px; padding: 12px; border-radius: 14px; background: rgba(16, 185, 129, 0.1); border: 1px solid #10B981; font-size: calc(13px * var(--escala)); line-height: 1.45; color: var(--text); }
     .duration-pill { display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(16, 185, 129, 0.12); border: 1px solid #10B981; color: var(--success); font-size: calc(13px * var(--escala)); font-weight: 700; }
     .price-pill { display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(59, 130, 246, 0.12); border: 1px solid #3B82F6; color: var(--info); font-size: calc(13px * var(--escala)); font-weight: 800; }
-    .ticket-photo { width: 100%; max-height: 240px; object-fit: cover; border-radius: 14px; margin-top: 10px; border: 1px solid var(--border); cursor: pointer; }
+
+    .photos-section-label {
+      font-size: calc(11px * var(--escala));
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      margin-top: 12px;
+      margin-bottom: 4px;
+    }
+    .photos-section-label.done-label {
+      color: var(--success);
+    }
+
+    /* Grade de Múltiplas Fotos */
+    .ticket-photos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .ticket-photos-grid.single-photo {
+      grid-template-columns: 1fr;
+    }
+    .ticket-photo { width: 100%; max-height: 240px; object-fit: cover; border-radius: 14px; border: 1px solid var(--border); cursor: pointer; }
+    .ticket-photos-grid:not(.single-photo) .ticket-photo { height: 115px; }
+    .ticket-photo.done-photo { border: 2px solid #10B981; }
+
     .photo-preview-box { margin-top: 10px; position: relative; display: none; }
     .photo-preview-box img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 14px; border: 2px solid var(--yellow); }
+    .multi-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .multi-preview-item {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--yellow);
+      height: 92px;
+    }
+    .multi-preview-item.done-item {
+      border-color: #10B981;
+    }
+    .multi-preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: none;
+      border-radius: 0;
+    }
+    .multi-preview-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(239, 68, 68, 0.92);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .item-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 
     .btn-sm {
@@ -764,11 +832,11 @@
               <textarea id="ch-descricao" class="form-control" rows="3" maxlength="2000" placeholder="Descreva o problema, local e detalhes..." required></textarea>
             </div>
             <div class="form-group">
-              <label>Foto do Problema (Opcional)</label>
-              <input type="file" id="ch-foto" accept="image/*" capture="environment" class="form-control" onchange="handlePhotoCompress(event, 'ticket')" />
+              <label>Fotos do Problema (Opcional — até 6 fotos)</label>
+              <input type="file" id="ch-foto" accept="image/*" multiple class="form-control" onchange="handlePhotoCompress(event, 'ticket')" />
               <div id="photo-preview-box" class="photo-preview-box">
-                <img id="photo-preview-img" src="" alt="Prévia" />
-                <button type="button" class="btn-sm btn-del" style="margin-top:6px;" onclick="clearPhoto('ticket')">Remover Foto</button>
+                <div id="photo-preview-grid" class="multi-preview-grid"></div>
+                <button type="button" class="btn-sm btn-del" style="margin-top:8px;" onclick="clearPhoto('ticket')">Remover Todas as Fotos</button>
               </div>
             </div>
             <div class="form-group">
@@ -908,9 +976,17 @@
             <label for="finish-pecas">O que foi trocado? (Peças / Materiais)</label>
             <textarea id="finish-pecas" class="form-control" rows="2" placeholder="Nenhuma peça trocada"></textarea>
           </div>
+          <div class="form-group">
+            <label for="finish-fotos">📸 Fotos do Serviço Concluído (Opcional — até 6 fotos)</label>
+            <input type="file" id="finish-fotos" accept="image/*" multiple class="form-control" onchange="handlePhotoCompress(event, 'finish')" />
+            <div id="finish-photo-preview-box" class="photo-preview-box">
+              <div id="finish-photo-preview-grid" class="multi-preview-grid"></div>
+              <button type="button" class="btn-sm btn-del" style="margin-top:8px;" onclick="clearPhoto('finish')">Remover Todas as Fotos</button>
+            </div>
+          </div>
           <div style="display:flex;gap:10px;">
             <button type="button" class="btn-secondary" onclick="closeModalById('finish-ticket-modal')">Cancelar</button>
-            <button type="submit" class="btn-primary">✅ Concluir Atendimento</button>
+            <button type="submit" id="btn-submit-finish" class="btn-primary">✅ Concluir Atendimento</button>
           </div>
         </form>
       </div>
@@ -1058,6 +1134,7 @@
 
     const ADMIN_EMAIL = "aermanutencao@superdito.com.br";
     const STORE_DOMAIN = "aermanutencao.com.br";
+    const MAX_TICKET_PHOTOS = 6;
 
     let currentFontScale = parseFloat(localStorage.getItem("ar_font_scale")) || 1;
 
@@ -1090,7 +1167,8 @@
     let currentUser = null;
     let pendingUnitLogin = null;
     let currentFilter = "abertos";
-    let compressedPhotoBase64 = "";
+    let compressedTicketPhotos = [];
+    let compressedFinishPhotos = [];
     let compressedNotaPhotoBase64 = "";
     let cachedChamados = [];
     let cachedNotas = [];
@@ -1112,6 +1190,56 @@
     function safeImageSrc(src) {
       if (typeof src !== "string") return "";
       return src.startsWith("data:image/") ? src : "";
+    }
+
+    function getTicketPhotos(ticket) {
+      const list = [];
+      if (Array.isArray(ticket.fotos)) {
+        ticket.fotos.forEach(f => {
+          const valid = safeImageSrc(f);
+          if (valid) list.push(valid);
+        });
+      }
+      if (list.length === 0 && ticket.foto) {
+        const single = safeImageSrc(ticket.foto);
+        if (single) list.push(single);
+      }
+      return list;
+    }
+
+    function getFinishPhotos(ticket) {
+      const list = [];
+      if (Array.isArray(ticket.fotosConclusao)) {
+        ticket.fotosConclusao.forEach(f => {
+          const valid = safeImageSrc(f);
+          if (valid) list.push(valid);
+        });
+      }
+      return list;
+    }
+
+    function renderPhotoGalleryHTML(photos, ticketId, clickAction, isDone) {
+      if (!photos || photos.length === 0) return "";
+      const singleClass = photos.length === 1 ? "single-photo" : "";
+      const doneClass = isDone ? "done-photo" : "";
+      const labelHtml = isDone
+        ? `<div class="photos-section-label done-label">📸 Fotos do Serviço Concluído (${photos.length})</div>`
+        : (photos.length > 1 ? `<div class="photos-section-label">📷 Fotos do Problema (${photos.length})</div>` : "");
+
+      const imgs = photos.map(src => {
+        const onClickAttr = clickAction === "zoom"
+          ? `onclick="openImageSafe(this.src)"`
+          : `onclick="viewTicket('${escapeHTML(ticketId)}')"`;
+        return `<img src="${src}" class="ticket-photo ${doneClass}" ${onClickAttr} />`;
+      }).join("");
+
+      return `${labelHtml}<div class="ticket-photos-grid ${singleClass}">${imgs}</div>`;
+    }
+
+    function renderTicketPhotosHTML(ticket, clickAction) {
+      const problemHtml = renderPhotoGalleryHTML(getTicketPhotos(ticket), ticket.id, clickAction, false);
+      const finishHtml = renderPhotoGalleryHTML(getFinishPhotos(ticket), ticket.id, clickAction, true);
+      return problemHtml + finishHtml;
     }
 
     function openImageSafe(src) {
@@ -1459,46 +1587,106 @@
       return `há ${Math.floor(hrs / 24)} dia(s)`;
     }
 
-    function handlePhotoCompress(event, type) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const img = new Image();
-        img.onload = function () {
-          const canvas = document.createElement("canvas");
-          const MAX_WIDTH = 720;
-          let width = img.width;
-          let height = img.height;
-          if (width > MAX_WIDTH) {
-            height = Math.round((height * MAX_WIDTH) / width);
-            width = MAX_WIDTH;
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, width, height);
-          const base64 = canvas.toDataURL("image/jpeg", 0.65);
-          if (type === "ticket") {
-            compressedPhotoBase64 = base64;
-            document.getElementById("photo-preview-img").src = base64;
-            document.getElementById("photo-preview-box").style.display = "block";
-          } else if (type === "nota") {
-            compressedNotaPhotoBase64 = base64;
-            document.getElementById("nota-photo-preview-img").src = base64;
-            document.getElementById("nota-photo-preview-box").style.display = "block";
-          }
+    function compressImageFile(file, maxWidth, quality) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onload = function () {
+            const canvas = document.createElement("canvas");
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => resolve("");
+          img.src = e.target.result;
         };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderMultiPhotoPreviews(type) {
+      const isFinish = type === "finish";
+      const list = isFinish ? compressedFinishPhotos : compressedTicketPhotos;
+      const box = document.getElementById(isFinish ? "finish-photo-preview-box" : "photo-preview-box");
+      const grid = document.getElementById(isFinish ? "finish-photo-preview-grid" : "photo-preview-grid");
+
+      if (list.length === 0) {
+        box.style.display = "none";
+        grid.innerHTML = "";
+        return;
+      }
+      box.style.display = "block";
+      grid.innerHTML = list.map((src, idx) => `
+        <div class="multi-preview-item ${isFinish ? 'done-item' : ''}">
+          <img src="${src}" alt="Prévia ${idx + 1}" />
+          <button type="button" class="multi-preview-remove" onclick="removePhotoAt('${type}', ${idx})" title="Remover foto">✕</button>
+        </div>
+      `).join("");
+    }
+
+    function removePhotoAt(type, index) {
+      if (type === "finish") {
+        compressedFinishPhotos.splice(index, 1);
+      } else {
+        compressedTicketPhotos.splice(index, 1);
+      }
+      renderMultiPhotoPreviews(type);
+    }
+
+    async function handlePhotoCompress(event, type) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      if (type === "ticket" || type === "finish") {
+        const targetList = type === "finish" ? compressedFinishPhotos : compressedTicketPhotos;
+        const remainingSlots = MAX_TICKET_PHOTOS - targetList.length;
+        if (remainingSlots <= 0) {
+          alert(`Limite máximo de ${MAX_TICKET_PHOTOS} fotos atingido.`);
+          event.target.value = "";
+          return;
+        }
+        const selectedFiles = files.slice(0, remainingSlots);
+        if (files.length > remainingSlots) {
+          alert(`Apenas as primeiras ${remainingSlots} foto(s) foram adicionadas (máximo de ${MAX_TICKET_PHOTOS}).`);
+        }
+
+        for (const file of selectedFiles) {
+          const base64 = await compressImageFile(file, 620, 0.56);
+          if (base64) {
+            targetList.push(base64);
+          }
+        }
+        event.target.value = "";
+        renderMultiPhotoPreviews(type);
+      } else if (type === "nota") {
+        const base64 = await compressImageFile(files[0], 720, 0.65);
+        if (base64) {
+          compressedNotaPhotoBase64 = base64;
+          document.getElementById("nota-photo-preview-img").src = base64;
+          document.getElementById("nota-photo-preview-box").style.display = "block";
+        }
+      }
     }
 
     function clearPhoto(type) {
       if (type === "ticket") {
-        compressedPhotoBase64 = "";
+        compressedTicketPhotos = [];
         document.getElementById("ch-foto").value = "";
-        document.getElementById("photo-preview-box").style.display = "none";
+        renderMultiPhotoPreviews("ticket");
+      } else if (type === "finish") {
+        compressedFinishPhotos = [];
+        document.getElementById("finish-fotos").value = "";
+        renderMultiPhotoPreviews("finish");
       } else if (type === "nota") {
         compressedNotaPhotoBase64 = "";
         document.getElementById("nota-nf-file").value = "";
@@ -1630,17 +1818,44 @@
       document.getElementById("finish-ticket-header").textContent = `${ticket.loja} • ${ticket.titulo}`;
       document.getElementById("finish-servico").value = ticket.servicoRealizado || "";
       document.getElementById("finish-pecas").value = ticket.pecasTrocadas || "";
+      compressedFinishPhotos = [...getFinishPhotos(ticket)];
+      document.getElementById("finish-fotos").value = "";
+      renderMultiPhotoPreviews("finish");
       document.getElementById("finish-ticket-modal").style.display = "flex";
     }
 
     document.getElementById("form-finish-ticket").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("finish-ticket-id").value;
-      const servico = document.getElementById("finish-servico").value.trim();
-      const pecas = document.getElementById("finish-pecas").value.trim() || "Nenhuma peça trocada";
-      const resumoNota = pecas !== "Nenhuma peça trocada" ? `Serviço: ${servico} | Peças: ${pecas}` : `Serviço: ${servico}`;
-      await updateStatus(id, "finalizados", { servicoRealizado: servico, pecasTrocadas: pecas, obsTecnica: resumoNota });
-      closeModalById("finish-ticket-modal");
+      const ticket = cachedChamados.find(c => c.id === id);
+
+      const existingProblemBytes = ticket ? getTicketPhotos(ticket).reduce((acc, item) => acc + item.length, 0) : 0;
+      const finishBytes = compressedFinishPhotos.reduce((acc, item) => acc + item.length, 0);
+      if (existingProblemBytes + finishBytes > 900000) {
+        alert("O total de fotos (abertura + conclusão) ultrapassou o tamanho máximo permitido. Remova 1 ou 2 fotos da conclusão e tente novamente.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-submit-finish");
+      btn.disabled = true;
+      btn.textContent = "Concluindo...";
+
+      try {
+        const servico = document.getElementById("finish-servico").value.trim();
+        const pecas = document.getElementById("finish-pecas").value.trim() || "Nenhuma peça trocada";
+        const resumoNota = pecas !== "Nenhuma peça trocada" ? `Serviço: ${servico} | Peças: ${pecas}` : `Serviço: ${servico}`;
+        await updateStatus(id, "finalizados", {
+          servicoRealizado: servico,
+          pecasTrocadas: pecas,
+          obsTecnica: resumoNota,
+          fotosConclusao: compressedFinishPhotos
+        });
+        clearPhoto("finish");
+        closeModalById("finish-ticket-modal");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✅ Concluir Atendimento";
+      }
     });
 
     async function deleteItem(col, id) {
@@ -1896,7 +2111,7 @@
       }
 
       const safeId = escapeHTML(ticket.id);
-      const validFoto = safeImageSrc(ticket.foto);
+      const photosHtml = renderTicketPhotosHTML(ticket, "zoom");
       const statusLabels = { abertos: "Em aberto", visualizado: "Visualizado", andamento: "Em andamento", finalizados: "Finalizado", nao_atendidos: "Não atendido" };
 
       document.getElementById("ticket-modal-content").innerHTML = `
@@ -1910,15 +2125,16 @@
         <div class="item-title" style="font-size:calc(19px * var(--escala));margin-top:6px;">${escapeHTML(ticket.titulo)}</div>
         <div class="item-meta">Equipamento: ${escapeHTML(ticket.equipamento)}<br/>Aberto por: ${escapeHTML(ticket.autor)} em ${escapeHTML(ticket.createdAt || "-")}</div>
         <p class="item-desc-text" style="background:var(--bg-light);padding:12px;border-radius:14px;border:1px solid var(--border);">${escapeHTML(ticket.descricao)}</p>
-        ${ticket.status === "finalizados" && ticket.servicoRealizado ? `<div class="tech-report-box"><strong>Serviço:</strong> ${escapeHTML(ticket.servicoRealizado)}</div>` : ""}
+        ${ticket.status === "finalizados" && ticket.servicoRealizado ? `<div class="tech-report-box"><strong>Serviço:</strong> ${escapeHTML(ticket.servicoRealizado)}${ticket.pecasTrocadas ? `<br/><strong>Peças:</strong> ${escapeHTML(ticket.pecasTrocadas)}` : ""}</div>` : ""}
         ${ticket.status === "finalizados" && ticket.durationMs ? `<div class="duration-pill">⏱️ Duração: ${formatDuration(ticket.durationMs)}</div>` : ""}
         ${ticket.valorTotal > 0 ? `<div class="price-pill" style="display:block;margin-top:10px;">🧾 Valor: ${formatBRL(ticket.valorTotal)}</div>` : ""}
-        ${validFoto ? `<img src="${validFoto}" class="ticket-photo" onclick="openImageSafe(this.src)" />` : ""}
+        ${photosHtml}
         ${currentUser.role === "admin" ? `
           <div class="item-actions" style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
             ${(ticket.status === "abertos" || ticket.status === "visualizado") ? `<button class="btn-sm btn-gold" onclick="updateStatus('${safeId}', 'andamento')">▶️ Iniciar</button>` : ""}
             ${ticket.status === "andamento" ? `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">✅ Finalizar</button>` : ""}
             ${ticket.status === "finalizados" ? `<button class="btn-sm btn-gold" onclick="openPriceModal('${safeId}')">💰 Valor</button>` : ""}
+            ${ticket.status === "finalizados" ? `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">📸 Editar Conclusão / Fotos</button>` : ""}
             <button class="btn-sm btn-status" onclick="openEditTicketModal('${safeId}')">✏️ Editar</button>
             <button class="btn-sm btn-del" onclick="deleteItem('chamados', '${safeId}')">🗑️ Excluir</button>
           </div>
@@ -1983,8 +2199,9 @@
 
     document.getElementById("form-chamado").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (compressedPhotoBase64 && compressedPhotoBase64.length > 340000) {
-        alert("A imagem selecionada é muito grande. Escolha uma foto menor.");
+      const totalBytes = compressedTicketPhotos.reduce((acc, item) => acc + item.length, 0);
+      if (totalBytes > 880000) {
+        alert("O conjunto de fotos ultrapassou o tamanho máximo permitido. Remova 1 ou 2 fotos e tente novamente.");
         return;
       }
       const btn = document.getElementById("btn-save-chamado");
@@ -2005,7 +2222,8 @@
         titulo: document.getElementById("ch-titulo").value.trim(),
         descricao: document.getElementById("ch-descricao").value.trim(),
         autor: document.getElementById("ch-autor").value.trim(),
-        foto: compressedPhotoBase64 || "",
+        foto: compressedTicketPhotos[0] || "",
+        fotos: compressedTicketPhotos,
         status: "abertos"
       });
       clearPhoto("ticket");
@@ -2118,7 +2336,7 @@
         const isSel = selectedTicketIds.has(c.id);
         const showCb = isFin && currentUser.role === "admin";
         const safeId = escapeHTML(c.id);
-        const validFoto = safeImageSrc(c.foto);
+        const photosHtml = renderTicketPhotosHTML(c, "ticket");
 
         return `
           <div class="item-card ${c.prioridade === 'Urgente' && !isFin ? 'urgent-card' : ''} ${isSel ? 'selected-ticket' : ''}">
@@ -2135,7 +2353,7 @@
             <div class="item-meta">Equipamento: ${escapeHTML(c.equipamento)} • Aberto por: ${escapeHTML(c.autor)}</div>
             <p class="item-desc-text">${escapeHTML(c.descricao)}</p>
             ${isFin && c.servicoRealizado ? `<div class="tech-report-box"><strong>Feito:</strong> ${escapeHTML(c.servicoRealizado)}</div>` : ""}
-            ${validFoto ? `<img src="${validFoto}" class="ticket-photo" onclick="viewTicket('${safeId}')" />` : ""}
+            ${photosHtml}
             <div class="item-actions">
               <button class="btn-sm btn-view" onclick="viewTicket('${safeId}')">👁️ Abrir</button>
               ${currentUser.role === "admin" ? `
