@@ -1,31 +1,2567 @@
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /lojas/{docId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.token.email == "aermanutencao@superdito.com.br";
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F294A" />
+  <title>A&R Manutenção - Sistema de Gestão</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="logo.png" />
+
+  <!-- Firebase SDK (Compat) + Authentication + Firestore -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --navy: #0F294A;
+      --navy-light: #18364F;
+      --yellow: #FFD700;
+      --yellow-hover: #E6C200;
+      --bg-light: #F4F7FB;
+      --card-bg: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --danger: #EF4444;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --info: #3B82F6;
+      --purple: #8B5CF6;
+      --escala: 1;
     }
-    match /equipamentos/{docId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.token.email == "aermanutencao@superdito.com.br";
+
+    body.dark-mode {
+      --navy: #0B192C;
+      --navy-light: #1E3E62;
+      --bg-light: #07101B;
+      --card-bg: #122238;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --border: #23395B;
     }
-    match /chamados/{docId} {
-      allow read: if request.auth != null && (
-        request.auth.token.email == "aermanutencao@superdito.com.br" ||
-        resource.data.lojaEmail == request.auth.token.email
-      );
-      allow create: if request.auth != null && (
-        request.auth.token.email == "aermanutencao@superdito.com.br" ||
-        request.resource.data.lojaEmail == request.auth.token.email
-      );
-      allow update, delete: if request.auth != null && request.auth.token.email == "aermanutencao@superdito.com.br";
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
-    match /notas_servico/{docId} {
-      allow read: if request.auth != null && (
-        request.auth.token.email == "aermanutencao@superdito.com.br" ||
-        resource.data.lojaEmail == request.auth.token.email
-      );
-      allow write: if request.auth != null && request.auth.token.email == "aermanutencao@superdito.com.br";
+
+    body {
+      background-color: var(--bg-light);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.3s, color 0.3s;
     }
-  }
-}
+
+    .auth-wrapper {
+      min-height: 100vh;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, var(--navy-light) 0%, var(--navy) 100%);
+    }
+
+    .login-card {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 410px;
+      border-radius: 28px;
+      padding: 32px 24px;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      border-bottom: 4px solid #CBD5E1;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      text-align: center;
+    }
+
+    body.dark-mode .login-card {
+      border-color: rgba(255, 255, 255, 0.12);
+      border-bottom-color: #060D17;
+    }
+
+    .login-logo {
+      width: 98px;
+      height: 98px;
+      border-radius: 50%;
+      border: 3px solid var(--yellow);
+      margin: 0 auto 14px;
+      overflow: hidden;
+      background: var(--navy);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(255, 215, 0, 0.25);
+    }
+
+    .login-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .login-title { font-size: calc(22px * var(--escala)); font-weight: 900; color: var(--text); }
+    .login-subtitle { font-size: calc(13px * var(--escala)); color: var(--muted); margin-top: 4px; margin-bottom: 12px; }
+    .login-slogan-badge { display: inline-block; background: var(--yellow); color: #0F294A; font-size: 11px; font-weight: 800; padding: 5px 14px; border-radius: 20px; margin-bottom: 22px; }
+
+    .form-group { text-align: left; margin-bottom: 16px; }
+    .form-group label { display: block; font-size: calc(12px * var(--escala)); font-weight: 800; color: var(--text); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .form-control {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1.5px solid var(--border);
+      border-top-color: #CBD5E1;
+      border-radius: 16px;
+      font-size: calc(16px * var(--escala));
+      background: var(--card-bg);
+      color: var(--text);
+      outline: none;
+      box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.06);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    body.dark-mode .form-control {
+      border-top-color: #091322;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    .form-control:focus { border-color: var(--yellow); }
+
+    .photo-picker-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-photo-action {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 13px 10px;
+      border-radius: 14px;
+      font-size: calc(13px * var(--escala));
+      font-weight: 800;
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      border-bottom: 3px solid #CBD5E1;
+      background: var(--bg-light);
+      color: var(--text);
+      transition: transform 0.1s ease;
+    }
+    .btn-photo-action.camera-btn {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy-light);
+      border-bottom-color: #071426;
+    }
+    .btn-photo-action:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+    }
+    body.dark-mode .btn-photo-action:not(.camera-btn) {
+      border-bottom-color: #060D17;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(180deg, #FFE44D 0%, #FFD700 60%, #F5C400 100%);
+      color: #0F294A;
+      border: 1px solid #FFF08A;
+      border-bottom: 4px solid #C59B00;
+      border-radius: 16px;
+      font-size: calc(16px * var(--escala));
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(234, 179, 8, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-primary:active {
+      transform: translateY(3px);
+      border-bottom-width: 1px;
+      box-shadow: 0 2px 6px rgba(234, 179, 8, 0.25);
+    }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 14px;
+      background: var(--border);
+      color: var(--text);
+      border: none;
+      border-bottom: 4px solid #94A3B8;
+      border-radius: 16px;
+      font-size: calc(15px * var(--escala));
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      transition: transform 0.1s ease;
+    }
+    .btn-secondary:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+    }
+
+    .error-msg { color: var(--danger); font-size: calc(13px * var(--escala)); font-weight: 700; margin-top: 12px; display: none; }
+
+    #app-view { display: none; min-height: 100vh; background: var(--bg-light); padding-bottom: 95px; }
+
+    .topbar {
+      background: #FFFFFF;
+      color: #0F294A;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid #E2E8F0;
+      box-shadow: 0 4px 16px rgba(15, 41, 74, 0.05);
+    }
+    body.dark-mode .topbar {
+      background: var(--card-bg);
+      color: var(--text);
+      border-bottom-color: var(--border);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .menu-btn {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-bottom: 3px solid #CBD5E1;
+      color: #0F294A;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: 13px;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(15, 41, 74, 0.06);
+      transition: transform 0.1s ease;
+    }
+    .menu-btn:active { transform: translateY(2px); border-bottom-width: 1px; }
+
+    .topbar-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: #0F294A;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.3px;
+    }
+    body.dark-mode .topbar-title { color: var(--text); }
+
+    .sync-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: #DCFCE7;
+      color: #166534;
+      display: inline-block;
+      margin-top: 2px;
+    }
+    .sync-badge.error {
+      background: #FEE2E2;
+      color: #B91C1C;
+    }
+    body.dark-mode .sync-badge {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6EE7B7;
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+
+    .icon-top-btn {
+      position: relative;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-bottom: 3px solid #CBD5E1;
+      color: #0F294A;
+      width: 35px;
+      height: 35px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(15, 41, 74, 0.06);
+      transition: transform 0.1s ease;
+    }
+    .icon-top-btn:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+      background: var(--yellow);
+      color: #0F294A;
+    }
+
+    .bell-dot { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; background: var(--danger); border-radius: 50%; display: none; }
+
+    .btn-logout {
+      background: #FFFFFF;
+      color: #0F294A;
+      border: 1px solid #E2E8F0;
+      border-bottom: 3px solid #CBD5E1;
+      padding: 7px 10px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 8px rgba(15, 41, 74, 0.06);
+      transition: transform 0.1s ease;
+    }
+    .btn-logout:active { transform: translateY(2px); border-bottom-width: 1px; }
+
+    body.dark-mode .menu-btn,
+    body.dark-mode .icon-top-btn,
+    body.dark-mode .btn-logout {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-color: var(--border);
+      border-bottom-color: #060D17;
+    }
+
+    .drawer-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 200; display: none; }
+    .drawer { position: fixed; top: 0; left: -285px; width: 275px; height: 100%; background: var(--card-bg); color: var(--text); z-index: 201; transition: left 0.3s ease; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 6px 0 28px rgba(0, 0, 0, 0.22); }
+    .drawer.open { left: 0; }
+    .drawer-header { background: var(--navy); color: #FFFFFF; padding: 24px 18px; text-align: center; }
+    .drawer-header img { width: 68px; height: 68px; border-radius: 50%; border: 2px solid var(--yellow); margin-bottom: 8px; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35); }
+    .drawer-nav { padding: 14px 12px; flex: 1; overflow-y: auto; }
+    .nav-section { font-size: calc(11px * var(--escala)); font-weight: 800; color: var(--muted); text-transform: uppercase; margin: 14px 10px 6px; letter-spacing: 0.5px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; color: var(--text); font-size: calc(15px * var(--escala)); font-weight: 600; cursor: pointer; margin-bottom: 4px; transition: background 0.15s; }
+    .nav-item.active {
+      background: linear-gradient(180deg, #FFE44D 0%, #FFD700 100%);
+      color: #0F294A;
+      font-weight: 800;
+      border-bottom: 3px solid #C59B00;
+      box-shadow: 0 4px 10px rgba(234, 179, 8, 0.25);
+    }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 18px 16px; }
+
+    .hero-card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 24px 20px;
+      margin-bottom: 18px;
+      border: 1px solid #F1F5F9;
+      border-bottom: 4px solid #E2E8F0;
+      box-shadow: 0 12px 28px rgba(15, 41, 74, 0.06), 0 3px 8px rgba(15, 41, 74, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .hero-card h2 { font-size: calc(25px * var(--escala)); font-weight: 900; color: #0F294A; margin-bottom: 6px; letter-spacing: -0.4px; }
+    body.dark-mode .hero-card h2 { color: var(--text); }
+    .hero-card p { font-size: calc(14px * var(--escala)); color: var(--muted); margin-bottom: 18px; line-height: 1.45; }
+
+    .store-filter-box { background: var(--bg-light); border: 1.5px solid var(--yellow); border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; }
+    .store-filter-box label { display: block; font-size: calc(12px * var(--escala)); font-weight: 800; color: var(--text); text-transform: uppercase; margin-bottom: 6px; }
+
+    .urgent-banner-dedicated {
+      background: #FFF5F5;
+      border: 2px solid #FCA5A5;
+      border-left: 8px solid var(--danger);
+      border-bottom: 4px solid #EF4444;
+      border-radius: 22px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 10px 24px rgba(239, 68, 68, 0.16);
+      animation: pulseAlert 1.4s infinite alternate;
+    }
+    body.dark-mode .urgent-banner-dedicated { background: #2D1515; border-color: #7F1D1D; }
+    @keyframes pulseAlert { 0% { transform: scale(1); } 100% { transform: scale(1.015); } }
+    .urgent-banner-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .urgent-badge-pill { background: var(--danger); color: #FFFFFF; font-size: calc(12px * var(--escala)); font-weight: 900; padding: 4px 12px; border-radius: 20px; text-transform: uppercase; }
+    .urgent-banner-title { color: #991B1B; font-size: calc(18px * var(--escala)); font-weight: 800; }
+    body.dark-mode .urgent-banner-title { color: #FCA5A5; }
+    .urgent-banner-meta { color: #B91C1C; font-size: calc(14px * var(--escala)); font-weight: 700; margin-bottom: 6px; }
+    body.dark-mode .urgent-banner-meta { color: #F87171; }
+    .urgent-banner-desc { color: #7F1D1D; font-size: calc(14px * var(--escala)); font-weight: 700; line-height: 1.4; background: rgba(254, 226, 226, 0.65); padding: 10px 12px; border-radius: 12px; }
+    body.dark-mode .urgent-banner-desc { background: #3F1D1D; color: #FCA5A5; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 20px; }
+
+    .stat-card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 20px 18px;
+      border: 1px solid #F1F5F9;
+      border-bottom: 4px solid #E2E8F0;
+      box-shadow: 0 10px 24px rgba(15, 41, 74, 0.06), 0 2px 6px rgba(15, 41, 74, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(15, 41, 74, 0.1);
+    }
+    .stat-card:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+
+    .stat-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      border-bottom: 2px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .stat-label { font-size: calc(14px * var(--escala)); font-weight: 700; color: var(--muted); margin-top: 12px; }
+    .stat-value { font-size: calc(34px * var(--escala)); font-weight: 900; margin: 4px 0 6px; color: var(--text); letter-spacing: -0.6px; }
+    .stat-link { font-size: calc(13px * var(--escala)); font-weight: 800; color: #D97706; }
+
+    .section-card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 22px 20px;
+      margin-bottom: 16px;
+      border: 1px solid #F1F5F9;
+      border-bottom: 4px solid #E2E8F0;
+      box-shadow: 0 12px 28px rgba(15, 41, 74, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .section-title { font-size: calc(19px * var(--escala)); font-weight: 900; color: var(--text); margin-bottom: 14px; letter-spacing: -0.3px; }
+
+    .item-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-bottom: 4px solid #CBD5E1;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 18px rgba(15, 41, 74, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    body.dark-mode .hero-card,
+    body.dark-mode .stat-card,
+    body.dark-mode .section-card,
+    body.dark-mode .item-card {
+      background: var(--card-bg);
+      border-color: rgba(255, 255, 255, 0.09);
+      border-bottom-color: #060D17;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .item-card.selected-ticket { border: 2px solid var(--yellow); background: rgba(255, 215, 0, 0.08); }
+    .item-card.urgent-card { border-left: 6px solid var(--danger); }
+    .item-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .badge-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .badge { padding: 4px 11px; border-radius: 20px; font-size: calc(11px * var(--escala)); font-weight: 800; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06); }
+    .badge-urgente { background: #DC2626; color: #FFFFFF; }
+    .badge-alta { background: #FEE2E2; color: #DC2626; }
+    .badge-media { background: #FEF3C7; color: #D97706; }
+    .badge-baixa { background: #DBEAFE; color: #2563EB; }
+    .badge-status { background: var(--bg-light); color: var(--text); border: 1px solid var(--border); }
+    .badge-st-abertos { background: #FEF3C7; color: #B45309; }
+    .badge-st-visualizado { background: #DBEAFE; color: #1D4ED8; }
+    .badge-st-andamento { background: #EDE9FE; color: #6D28D9; }
+    .badge-st-a_receber { background: #FFEDD5; color: #C2410C; }
+    .badge-st-finalizados { background: #D1FAE5; color: #047857; }
+    .badge-st-nao_atendidos { background: #FEE2E2; color: #B91C1C; }
+    .badge-price { background: var(--navy); color: var(--yellow); }
+    .badge-nota-ok { background: #DCFCE7; color: #166534; }
+    .badge-nota-open { background: #FEF9C3; color: #854D0E; }
+
+    .ticket-select-checkbox { width: 22px; height: 22px; accent-color: var(--yellow); cursor: pointer; }
+    .item-title { font-size: calc(17px * var(--escala)); font-weight: 800; color: var(--text); margin-bottom: 4px; }
+    .item-meta { font-size: calc(13px * var(--escala)); color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
+    .item-desc-text { font-size: calc(14px * var(--escala)); color: var(--text); line-height: 1.45; }
+    .tech-report-box { margin-top: 10px; padding: 12px; border-radius: 14px; background: rgba(16, 185, 129, 0.1); border: 1px solid #10B981; font-size: calc(13px * var(--escala)); line-height: 1.45; color: var(--text); }
+    .duration-pill { display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(16, 185, 129, 0.12); border: 1px solid #10B981; color: var(--success); font-size: calc(13px * var(--escala)); font-weight: 700; }
+    .price-pill { display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(59, 130, 246, 0.12); border: 1px solid #3B82F6; color: var(--info); font-size: calc(13px * var(--escala)); font-weight: 800; }
+
+    .photos-section-label {
+      font-size: calc(11px * var(--escala));
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      margin-top: 12px;
+      margin-bottom: 4px;
+    }
+    .photos-section-label.done-label {
+      color: var(--success);
+    }
+
+    .ticket-photos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .ticket-photos-grid.single-photo {
+      grid-template-columns: 1fr;
+    }
+    .ticket-photo { width: 100%; max-height: 240px; object-fit: cover; border-radius: 14px; border: 1px solid var(--border); cursor: pointer; }
+    .ticket-photos-grid:not(.single-photo) .ticket-photo { height: 115px; }
+    .ticket-photo.done-photo { border: 2px solid #10B981; }
+
+    .photo-preview-box { margin-top: 10px; position: relative; display: none; }
+    .photo-preview-box img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 14px; border: 2px solid var(--yellow); }
+    .multi-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .multi-preview-item {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--yellow);
+      height: 92px;
+    }
+    .multi-preview-item.done-item {
+      border-color: #10B981;
+    }
+    .multi-preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: none;
+      border-radius: 0;
+    }
+    .multi-preview-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(239, 68, 68, 0.92);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .item-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+    .btn-sm {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: none;
+      border-bottom: 3px solid rgba(0, 0, 0, 0.24);
+      font-size: calc(13px * var(--escala));
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.1s ease;
+    }
+    .btn-sm:active { transform: translateY(2px); border-bottom-width: 1px; }
+    .btn-view { background: var(--info); color: #FFFFFF; }
+    .btn-status { background: var(--navy-light); color: #FFFFFF; }
+    .btn-done { background: var(--success); color: #FFFFFF; }
+    .btn-gold { background: linear-gradient(180deg, #FFE44D 0%, #FFD700 100%); color: #0F294A; font-weight: 800; border-bottom-color: #C59B00; }
+    .btn-receivable { background: #EA580C; color: #FFFFFF; }
+    .btn-unattended { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid var(--danger); }
+    .btn-del { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+
+    .selection-floating-bar { position: fixed; bottom: 72px; left: 12px; right: 12px; max-width: 700px; margin: 0 auto; background: var(--navy); color: #FFFFFF; border: 2px solid var(--yellow); border-radius: 20px; padding: 12px 16px; display: none; align-items: center; justify-content: space-between; gap: 10px; z-index: 95; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
+    .recent-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--border); cursor: pointer; gap: 10px; }
+    .recent-row:last-child { border-bottom: none; }
+    .recent-store { font-size: calc(12px * var(--escala)); font-weight: 800; color: var(--muted); text-transform: uppercase; }
+    .recent-title { font-size: calc(15px * var(--escala)); font-weight: 800; color: var(--text); }
+    .recent-time { font-size: calc(12px * var(--escala)); color: var(--muted); }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 300; display: none; align-items: center; justify-content: center; padding: 14px; }
+    .modal-box {
+      background: var(--card-bg);
+      color: var(--text);
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 26px;
+      padding: 22px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border);
+      border-bottom: 4px solid #CBD5E1;
+    }
+    body.dark-mode .modal-box { border-bottom-color: #060D17; }
+
+    .receipt-sheet { background: #0F294A; border: 3px solid #0F294A; border-radius: 18px; overflow: hidden; color: #FFFFFF; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3); }
+    .receipt-header { background: #0F294A; padding: 18px 16px; text-align: center; border-bottom: 3px solid #FFD700; }
+    .receipt-header-top { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px; }
+    .receipt-logo { width: 62px; height: 62px; border-radius: 50%; border: 2px solid #FFD700; object-fit: cover; background: #0F294A; }
+    .receipt-company { text-align: left; }
+    .receipt-company-name { font-size: 16px; font-weight: 900; color: #FFFFFF; }
+    .receipt-company-cnpj { font-size: 11px; color: #CBD5E1; margin-top: 2px; }
+    .receipt-slogan { display: inline-block; background: #FFD700; color: #0F294A; font-size: 10px; font-weight: 900; padding: 4px 12px; border-radius: 20px; margin-top: 4px; }
+    .receipt-body-white { background: #FFFFFF; color: #1E293B; padding: 18px 16px; margin: 0 8px; border-radius: 12px; }
+    .receipt-meta-grid { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1.5px dashed #CBD5E1; font-size: 12px; }
+    .receipt-service-item { border-bottom: 1px solid #E2E8F0; padding: 10px 0; }
+    .receipt-service-item:last-child { border-bottom: none; }
+    .receipt-service-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-weight: 800; color: #0F294A; font-size: 13px; }
+    .receipt-service-desc { font-size: 12px; color: #475569; margin-top: 4px; line-height: 1.4; }
+    .receipt-total-box { background: #F1F5F9; border: 1.5px solid #0F294A; border-radius: 12px; padding: 12px 14px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .receipt-footer { background: #0F294A; padding: 14px 16px; text-align: center; font-size: 11px; color: #E2E8F0; }
+    .signature-line { border-top: 1px solid rgba(255, 255, 255, 0.45); width: 75%; margin: 22px auto 4px; padding-top: 4px; font-size: 11px; color: #CBD5E1; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #FFFFFF;
+      border-top: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 4px;
+      z-index: 90;
+      box-shadow: 0 -6px 20px rgba(15, 41, 74, 0.06);
+    }
+    body.dark-mode .bottom-nav {
+      background: var(--card-bg);
+      border-top-color: var(--border);
+    }
+    .bottom-item { display: flex; flex-direction: column; align-items: center; font-size: calc(11px * var(--escala)); font-weight: 700; color: var(--muted); cursor: pointer; padding: 4px 6px; transition: color 0.15s; }
+    .bottom-item.active { color: #EAB308; font-weight: 800; }
+    .bottom-icon { font-size: 20px; margin-bottom: 2px; }
+    .hidden { display: none !important; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printable-receipt-area, #printable-receipt-area * { visibility: visible; }
+      #printable-receipt-area { position: fixed; left: 0; top: 0; width: 100%; padding: 0; margin: 0; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="login-view" class="auth-wrapper">
+    <div class="login-card">
+      <div class="login-logo"><img src="logo.png" alt="Logo A&R" onerror="this.style.display='none'" /></div>
+      <div class="login-title">A&R Manutenção</div>
+      <div class="login-subtitle">Manutenção e Instalação Comercial</div>
+      <div class="login-slogan-badge">⚡ SOLUÇÕES RÁPIDAS E PRECISAS</div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-user">Usuário da Loja ou E-mail</label>
+          <input type="text" id="login-user" class="form-control" placeholder="Ex: sao-geraldo ou castro" required />
+        </div>
+        <div class="form-group">
+          <label for="login-pass">Senha de Acesso</label>
+          <input type="password" id="login-pass" class="form-control" placeholder="Digite sua senha..." required />
+        </div>
+        <button type="submit" id="btn-login-submit" class="btn-primary">Entrar no Sistema</button>
+        <div id="login-error" class="error-msg">E-mail/usuário ou senha inválidos.</div>
+      </form>
+    </div>
+  </div>
+
+  <div id="first-access-view" class="auth-wrapper">
+    <div class="login-card">
+      <div class="login-logo"><img src="logo.png" alt="Logo A&R" onerror="this.style.display='none'" /></div>
+      <div class="login-title">Primeiro Acesso</div>
+      <div class="login-subtitle">Por segurança, defina uma nova senha pessoal (mínimo 6 caracteres).</div>
+      <form id="change-pass-form">
+        <div class="form-group">
+          <label for="new-pass">Nova Senha</label>
+          <input type="password" id="new-pass" class="form-control" placeholder="Mínimo 6 caracteres" required minlength="6" />
+        </div>
+        <div class="form-group">
+          <label for="confirm-pass">Confirmar Nova Senha</label>
+          <input type="password" id="confirm-pass" class="form-control" placeholder="Repita a nova senha" required minlength="6" />
+        </div>
+        <button type="submit" id="btn-save-first-pass" class="btn-primary">Salvar Nova Senha e Entrar</button>
+        <div id="pass-error" class="error-msg">As senhas não coincidem ou têm menos de 6 caracteres.</div>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-view">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" onclick="toggleDrawer()">☰</button>
+        <div style="min-width:0;">
+          <div class="topbar-title">Sistema de Manutenção</div>
+          <div id="sync-status" class="sync-badge">● Nuvem Protegida</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="icon-top-btn" onclick="changeFontScale(-0.08)" title="Diminuir Fonte" aria-label="Diminuir Fonte">A-</button>
+        <button type="button" class="icon-top-btn" onclick="changeFontScale(0.08)" title="Aumentar Fonte" aria-label="Aumentar Fonte">A+</button>
+        <button type="button" class="icon-top-btn" onclick="toggleDarkMode()" title="Tema Escuro">🌙</button>
+        <button type="button" class="icon-top-btn" onclick="navigate('abertos')" title="Novos chamados">🔔<span id="bell-dot" class="bell-dot"></span></button>
+        <button type="button" class="btn-logout" onclick="logout()">↪ Sair</button>
+      </div>
+    </header>
+
+    <div id="drawer-overlay" class="drawer-overlay" onclick="toggleDrawer()"></div>
+    <aside id="drawer" class="drawer">
+      <div>
+        <div class="drawer-header">
+          <img src="logo.png" alt="A&R" onerror="this.style.display='none'" />
+          <div style="font-weight:800;font-size:16px;">A&R Manutenção</div>
+          <div style="font-size:11px;opacity:0.8;">Gestão Técnica & Financeira</div>
+        </div>
+        <nav class="drawer-nav">
+          <div class="nav-section">Principal</div>
+          <div class="nav-item active" data-nav="dashboard" onclick="navigate('dashboard')">🏠 Dashboard</div>
+          <div class="nav-section">Chamados</div>
+          <div class="nav-item" data-nav="abertos" onclick="navigate('abertos')">🎫 Em aberto</div>
+          <div class="nav-item" data-nav="visualizado" onclick="navigate('visualizado')">👁️ Visualizado</div>
+          <div class="nav-item" data-nav="andamento" onclick="navigate('andamento')">⏳ Em andamento</div>
+          <div class="nav-item" data-nav="a_receber" onclick="navigate('a_receber')">💰 A Receber</div>
+          <div class="nav-item" data-nav="finalizados" onclick="navigate('finalizados')">✅ Finalizados (Pagos)</div>
+          <div class="nav-item" data-nav="nao_atendidos" onclick="navigate('nao_atendidos')">🚫 Não atendidos</div>
+          <div class="nav-section">Faturamento</div>
+          <div class="nav-item" data-nav="notas" onclick="navigate('notas')">🧾 Notas de Serviço</div>
+          <div id="client-menu" class="hidden">
+            <div class="nav-section">Segurança</div>
+            <div class="nav-item" onclick="openClientPasswordModal()">🔑 Alterar Minha Senha</div>
+          </div>
+          <div id="admin-menu">
+            <div class="nav-section">Manutenção & Gestão</div>
+            <div class="nav-item" data-nav="equipamentos" onclick="navigate('equipamentos')">⚙️ Equipamentos</div>
+            <div class="nav-item" data-nav="lojas" onclick="navigate('lojas')">🏪 Lojas & Acessos</div>
+          </div>
+        </nav>
+      </div>
+      <div style="padding:14px;border-top:1px solid var(--border);font-size:12px;">
+        <strong id="user-display-name">Técnico Manutenção</strong><br/>
+        <span id="user-display-role" style="color:var(--muted);">ADMINISTRADOR / TÉCNICO</span>
+      </div>
+    </aside>
+
+    <main class="container">
+      <section id="sec-dashboard">
+        <div class="hero-card">
+          <h2 id="welcome-title">Olá, Técnico Manutenção</h2>
+          <p>Bem-vindo ao sistema de manutenção da A&R Manutenção e Instalação.</p>
+          <button class="btn-primary" onclick="navigate('novo-chamado')">+ Abrir novo chamado</button>
+        </div>
+
+        <div id="urgent-banner-dedicated" class="urgent-banner-dedicated" onclick="openUrgentList()">
+          <div class="urgent-banner-header">
+            <div class="urgent-banner-title">🚨 CHAMADO URGENTE</div>
+            <span id="urgent-count-pill" class="urgent-badge-pill">1 CHAMADO</span>
+          </div>
+          <div id="urgent-banner-meta" class="urgent-banner-meta">Loja: Carregando...</div>
+          <div id="urgent-banner-desc" class="urgent-banner-desc">Toque aqui para visualizar e iniciar o atendimento imediatamente.</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card" onclick="navigate('abertos')">
+            <div class="stat-icon-box" style="background:#FEF3C7;">📋</div>
+            <div class="stat-label">Abertos</div>
+            <div class="stat-value" id="count-abertos" style="color:var(--warning);">0</div>
+            <div class="stat-link">Ver detalhes →</div>
+          </div>
+          <div class="stat-card" onclick="navigate('visualizado')">
+            <div class="stat-icon-box" style="background:#DBEAFE;">🛠️</div>
+            <div class="stat-label">Visualizado</div>
+            <div class="stat-value" id="count-visualizado" style="color:var(--info);">0</div>
+            <div class="stat-link">Ver detalhes →</div>
+          </div>
+          <div class="stat-card" onclick="navigate('andamento')">
+            <div class="stat-icon-box" style="background:#EDE9FE;">⏳</div>
+            <div class="stat-label">Em andamento</div>
+            <div class="stat-value" id="count-andamento" style="color:var(--purple);">0</div>
+            <div class="stat-link">Ver detalhes →</div>
+          </div>
+          <div class="stat-card" onclick="navigate('a_receber')">
+            <div class="stat-icon-box" style="background:#FFEDD5;">💰</div>
+            <div class="stat-label">A Receber</div>
+            <div class="stat-value" id="count-a-receber" style="color:#EA580C;">0</div>
+            <div class="stat-link">Valores e Notas →</div>
+          </div>
+          <div class="stat-card" onclick="navigate('finalizados')">
+            <div class="stat-icon-box" style="background:#DCFCE7;">✅</div>
+            <div class="stat-label">Finalizados</div>
+            <div class="stat-value" id="count-finalizados" style="color:var(--success);">0</div>
+            <div class="stat-link">Pagos / Quitados →</div>
+          </div>
+          <div class="stat-card" onclick="navigate('notas')" style="border: 1.5px solid var(--yellow);">
+            <div class="stat-icon-box" style="background:#FEF9C3; color:#0F294A;">🧾</div>
+            <div class="stat-label">Notas de Serviço</div>
+            <div class="stat-value" id="count-notas">0</div>
+            <div class="stat-link">Recibos e Valores →</div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div class="section-title" style="margin-bottom:0;">Últimos chamados</div>
+            <span style="font-size:calc(13px * var(--escala));font-weight:800;color:#D97706;cursor:pointer;" onclick="navigate('todos')">Ver todos</span>
+          </div>
+          <div id="recent-chamados-container"></div>
+        </div>
+      </section>
+
+      <section id="sec-novo-chamado" class="hidden">
+        <div class="section-card">
+          <div class="section-title">Novo Chamado</div>
+          <form id="form-chamado">
+            <div class="form-group">
+              <label>Loja / Unidade</label>
+              <select id="ch-loja" class="form-control" onchange="updateEquipamentosDropdown()" required></select>
+            </div>
+            <div class="form-group">
+              <label>Prioridade</label>
+              <select id="ch-prioridade" class="form-control">
+                <option value="Urgente">🚨 Urgente</option>
+                <option value="Alta">Alta</option>
+                <option value="Média" selected>Média</option>
+                <option value="Baixa">Baixa</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Equipamento (opcional)</label>
+              <select id="ch-equipamento" class="form-control">
+                <option value="Nenhum / não se aplica">Nenhum / não se aplica</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Título</label>
+              <input type="text" id="ch-titulo" class="form-control" maxlength="150" placeholder="Ex: Câmara de congelados não baixa temp." required />
+            </div>
+            <div class="form-group">
+              <label>Descrição</label>
+              <textarea id="ch-descricao" class="form-control" rows="3" maxlength="2000" placeholder="Descreva o problema, local e detalhes..." required></textarea>
+            </div>
+            <div class="form-group">
+              <label>Fotos do Problema (Opcional — até 6 fotos)</label>
+              <input type="file" id="ch-foto-cam" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoCompress(event, 'ticket')" />
+              <input type="file" id="ch-foto" accept="image/*" multiple style="display:none;" onchange="handlePhotoCompress(event, 'ticket')" />
+              <div class="photo-picker-row">
+                <button type="button" class="btn-photo-action camera-btn" onclick="document.getElementById('ch-foto-cam').click()">📷 Tirar Foto</button>
+                <button type="button" class="btn-photo-action" onclick="document.getElementById('ch-foto').click()">🖼️ Escolher Arquivo</button>
+              </div>
+              <div id="photo-preview-box" class="photo-preview-box">
+                <div id="photo-preview-grid" class="multi-preview-grid"></div>
+                <button type="button" class="btn-sm btn-del" style="margin-top:8px;" onclick="clearPhoto('ticket')">Remover Todas as Fotos</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Seu Nome (Aberto por)</label>
+              <input type="text" id="ch-autor" class="form-control" maxlength="100" placeholder="Ex: Wesley / Gerente" required />
+            </div>
+            <div style="display:flex;gap:10px;">
+              <button type="button" class="btn-secondary" onclick="navigate('dashboard')">Cancelar</button>
+              <button type="submit" id="btn-save-chamado" class="btn-primary">+ Salvar Chamado</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section id="sec-lista" class="hidden">
+        <div class="section-card">
+          <div class="section-title" id="lista-titulo">Chamados</div>
+          <div id="lista-loja-filter-wrap" class="store-filter-box hidden">
+            <label for="filter-chamados-loja">🏪 Filtrar por Loja / Cliente</label>
+            <select id="filter-chamados-loja" class="form-control" onchange="onChangeChamadosLojaFilter()"></select>
+          </div>
+          <div id="a-receber-hint" class="hidden" style="background:rgba(59,130,246,0.1);border:1px solid #3B82F6;color:var(--info);padding:12px;border-radius:14px;font-size:calc(13px * var(--escala));margin-bottom:14px;">
+            💡 <strong>Emitir Notinha:</strong> Selecione a loja acima, defina os valores e marque as caixinhas dos serviços que deseja juntar no recibo. Após dar baixa na nota como <strong>PAGO</strong>, eles vão automaticamente para <strong>Finalizados</strong>.
+          </div>
+          <button class="btn-primary" style="margin-bottom:14px;" onclick="navigate('novo-chamado')">+ Novo chamado</button>
+          <div id="chamados-container"></div>
+        </div>
+      </section>
+
+      <section id="sec-notas" class="hidden">
+        <div class="section-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+            <div class="section-title" style="margin-bottom:0;">🧾 Notas de Serviço</div>
+            <button id="btn-new-nota-shortcut" class="btn-sm btn-gold" onclick="navigate('a_receber')">+ Montar Nova Notinha</button>
+          </div>
+          <div id="notas-loja-filter-wrap" class="store-filter-box hidden">
+            <label for="filter-notas-loja">🏪 Filtrar Recibos por Loja</label>
+            <select id="filter-notas-loja" class="form-control" onchange="refreshAll()"></select>
+          </div>
+          <p style="font-size:calc(13px * var(--escala));color:var(--muted);margin-bottom:16px;">
+            Notas consolidadas de prestação de serviço da <strong>A&R Manutenção e Instalação LTDA</strong>.
+          </p>
+          <div id="notas-container"></div>
+        </div>
+      </section>
+
+      <section id="sec-equipamentos" class="hidden">
+        <div class="section-card">
+          <div class="section-title">⚙️ Cadastro de Equipamentos</div>
+          <form id="form-equipamento">
+            <div class="form-group">
+              <label>Loja / Unidade</label>
+              <select id="eq-loja" class="form-control" required></select>
+            </div>
+            <div class="form-group">
+              <label>Nome do Equipamento</label>
+              <input type="text" id="eq-nome" class="form-control" placeholder="Ex: Câmara de Congelados 01" required />
+            </div>
+            <div class="form-group">
+              <label>Modelo / Marca / Observação</label>
+              <input type="text" id="eq-modelo" class="form-control" placeholder="Ex: Controlador Carel / R-22" />
+            </div>
+            <button type="submit" class="btn-primary">+ Cadastrar Equipamento</button>
+          </form>
+        </div>
+        <div class="section-card">
+          <div class="section-title">Equipamentos Cadastrados</div>
+          <div id="lista-equipamentos"></div>
+        </div>
+      </section>
+
+      <section id="sec-lojas" class="hidden">
+        <div class="section-card">
+          <div class="section-title">🏪 Cadastrar Nova Loja / Unidade</div>
+          <form id="form-loja">
+            <div class="form-group">
+              <label>Nome da Loja / Unidade</label>
+              <input type="text" id="lj-nome" class="form-control" placeholder="Ex: Castro Supermercado" required />
+            </div>
+            <div class="form-group">
+              <label>CNPJ da Loja</label>
+              <input type="text" id="lj-cnpj" class="form-control" placeholder="Ex: 00.000.000/0001-00" required />
+            </div>
+            <div class="form-group">
+              <label>Usuário de Acesso (Ex: sao-geraldo ou castro)</label>
+              <input type="text" id="lj-user" class="form-control" placeholder="Ex: sao-geraldo" required />
+            </div>
+            <div class="form-group">
+              <label>Senha Provisória (Mínimo 6 caracteres)</label>
+              <input type="text" id="lj-pass" class="form-control" placeholder="Ex: 123456" required minlength="6" />
+            </div>
+            <button type="submit" id="btn-save-loja" class="btn-primary">+ Cadastrar Loja e Gerar Acesso</button>
+          </form>
+        </div>
+        <div class="section-card">
+          <div class="section-title">Lojas Cadastradas</div>
+          <div id="lista-lojas"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="selection-floating-bar" class="selection-floating-bar">
+      <div>
+        <div id="sel-bar-count" style="font-size:calc(13px * var(--escala));font-weight:800;color:var(--yellow);">0 serviços selecionados</div>
+        <div id="sel-bar-total" style="font-size:calc(12px * var(--escala));color:#E2E8F0;">Total: R$ 0,00</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-sm" style="background:rgba(255,255,255,0.15);color:#FFF;" onclick="clearTicketSelection()">Limpar</button>
+        <button class="btn-sm btn-gold" onclick="openCreateNotaModal()">🧾 Gerar Nota</button>
+      </div>
+    </div>
+
+    <div id="ticket-modal" class="modal-overlay" onclick="closeModalById('ticket-modal', event)">
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong style="font-size:calc(17px * var(--escala));">Detalhes do Chamado</strong>
+          <button onclick="closeModalById('ticket-modal')" style="background:var(--border);color:var(--text);border:none;width:34px;height:34px;border-radius:10px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+        <div id="ticket-modal-content"></div>
+      </div>
+    </div>
+
+    <div id="finish-ticket-modal" class="modal-overlay" onclick="closeModalById('finish-ticket-modal', event)">
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong style="font-size:calc(17px * var(--escala));">✅ Concluir Serviço (Enviar p/ A Receber)</strong>
+          <button onclick="closeModalById('finish-ticket-modal')" style="background:var(--border);color:var(--text);border:none;width:34px;height:34px;border-radius:10px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+        <form id="form-finish-ticket">
+          <input type="hidden" id="finish-ticket-id" />
+          <div id="finish-ticket-header" style="font-size:calc(14px * var(--escala));font-weight:800;margin-bottom:12px;background:var(--bg-light);padding:10px;border-radius:12px;border:1px solid var(--border);"></div>
+          <div class="form-group">
+            <label for="finish-servico">O que foi feito? (Serviço Realizado) *</label>
+            <textarea id="finish-servico" class="form-control" rows="3" required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="finish-pecas">O que foi trocado? (Peças / Materiais)</label>
+            <textarea id="finish-pecas" class="form-control" rows="2" placeholder="Nenhuma peça trocada"></textarea>
+          </div>
+          <div class="form-group">
+            <label>📸 Fotos do Serviço Concluído (Opcional — até 6 fotos)</label>
+            <input type="file" id="finish-fotos-cam" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoCompress(event, 'finish')" />
+            <input type="file" id="finish-fotos" accept="image/*" multiple style="display:none;" onchange="handlePhotoCompress(event, 'finish')" />
+            <div class="photo-picker-row">
+              <button type="button" class="btn-photo-action camera-btn" onclick="document.getElementById('finish-fotos-cam').click()">📷 Tirar Foto</button>
+              <button type="button" class="btn-photo-action" onclick="document.getElementById('finish-fotos').click()">🖼️ Escolher Arquivo</button>
+            </div>
+            <div id="finish-photo-preview-box" class="photo-preview-box">
+              <div id="finish-photo-preview-grid" class="multi-preview-grid"></div>
+              <button type="button" class="btn-sm btn-del" style="margin-top:8px;" onclick="clearPhoto('finish')">Remover Todas as Fotos</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button type="button" class="btn-secondary" onclick="closeModalById('finish-ticket-modal')">Cancelar</button>
+            <button type="submit" id="btn-submit-finish" class="btn-primary">✅ Concluir Atendimento</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="edit-ticket-modal" class="modal-overlay" onclick="closeModalById('edit-ticket-modal', event)">
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong style="font-size:calc(17px * var(--escala));">✏️ Editar Chamado</strong>
+          <button onclick="closeModalById('edit-ticket-modal')" style="background:var(--border);color:var(--text);border:none;width:34px;height:34px;border-radius:10px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+        <form id="form-edit-chamado">
+          <input type="hidden" id="edit-ch-id" />
+          <div class="form-group">
+            <label>Prioridade</label>
+            <select id="edit-ch-prioridade" class="form-control">
+              <option value="Urgente">🚨 Urgente</option>
+              <option value="Alta">Alta</option>
+              <option value="Média">Média</option>
+              <option value="Baixa">Baixa</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Título</label>
+            <input type="text" id="edit-ch-titulo" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label>Descrição</label>
+            <textarea id="edit-ch-descricao" class="form-control" rows="3" required></textarea>
+          </div>
+          <button type="submit" class="btn-primary">Salvar Alterações</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="client-password-modal" class="modal-overlay" onclick="closeModalById('client-password-modal', event)">
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong style="font-size:calc(17px * var(--escala));">🔑 Alterar Senha de Acesso</strong>
+          <button onclick="closeModalById('client-password-modal')" style="background:var(--border);color:var(--text);border:none;width:34px;height:34px;border-radius:10px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+        <form id="form-client-password">
+          <div class="form-group">
+            <label>Nova Senha (mínimo 6 caracteres)</label>
+            <input type="password" id="client-new-pass" class="form-control" required minlength="6" />
+          </div>
+          <div class="form-group">
+            <label>Confirmar Nova Senha</label>
+            <input type="password" id="client-confirm-pass" class="form-control" required minlength="6" />
+          </div>
+          <button type="submit" class="btn-primary">Salvar Nova Senha</button>
+          <div id="client-pass-error" class="error-msg">As senhas não coincidem.</div>
+        </form>
+      </div>
+    </div>
+
+    <div id="price-modal" class="modal-overlay" onclick="closeModalById('price-modal', event)">
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong style="font-size:calc(17px * var(--escala));">💰 Definir Valor do Serviço</strong>
+          <button onclick="closeModalById('price-modal')" style="background:var(--border);color:var(--text);border:none;width:34px;height:34px;border-radius:10px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+        <form id="form-ticket-price">
+          <input type="hidden" id="price-ticket-id" />
+          <div id="price-ticket-title" style="font-size:calc(14px * var(--escala));font-weight:800;margin-bottom:12px;background:var(--bg-light);padding:10px;border-radius:12px;"></div>
+          <div class="form-group">
+            <label>Valor Mão de Obra (R$)</label>
+            <input type="number" step="0.01" min="0" id="price-labor" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label>Valor Peças / Materiais (R$)</label>
+            <input type="number" step="0.01" min="0" id="price-parts" class="form-control" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Observação Técnica</label>
+            <textarea id="price-notes" class="form-control" rows="3"></textarea>
+          </div>
+          <button type="submit" class="btn-primary">Salvar Valor no Chamado</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="create-nota-modal" class="modal-overlay" onclick="closeModalById('create-nota-modal', event)">
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong style="font-size:calc(17px * var(--escala));">🧾 Emitir Nota de Serviço Única</strong>
+          <button onclick="closeModalById('create-nota-modal')" style="background:var(--border);color:var(--text);border:none;width:34px;height:34px;border-radius:10px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+        <form id="form-create-nota">
+          <div id="nota-preview-summary" style="margin-bottom:14px;"></div>
+          <div class="form-group">
+            <label>📁 Anexar Nota Fiscal / Comprovante (Opcional)</label>
+            <input type="file" id="nota-nf-file" accept="image/*" capture="environment" class="form-control" onchange="handlePhotoCompress(event, 'nota')" />
+            <div id="nota-photo-preview-box" class="photo-preview-box">
+              <img id="nota-photo-preview-img" src="" alt="Prévia" />
+              <button type="button" class="btn-sm btn-del" style="margin-top:6px;" onclick="clearPhoto('nota')">Remover</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Chave PIX / Forma de Pagamento</label>
+            <input type="text" id="nota-pix" class="form-control" value="CNPJ 62.659.358/0001-88" />
+          </div>
+          <div class="form-group">
+            <label>Observação Geral da Nota</label>
+            <input type="text" id="nota-obs" class="form-control" placeholder="Ex: Fechamento semanal" />
+          </div>
+          <button type="submit" class="btn-primary">✅ Confirmar e Gerar Notinha</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="receipt-pdf-modal" class="modal-overlay" onclick="closeModalById('receipt-pdf-modal', event)">
+      <div class="modal-box" style="max-width:540px;padding:14px;" onclick="event.stopPropagation()">
+        <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+          <button class="btn-sm btn-status" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+          <div id="receipt-admin-actions" style="display:flex;gap:6px;"></div>
+          <button onclick="closeModalById('receipt-pdf-modal')" style="background:var(--border);color:var(--text);border:none;width:34px;height:34px;border-radius:10px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+        <div id="printable-receipt-area"></div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <div class="bottom-item active" data-bnav="dashboard" onclick="navigate('dashboard')"><span class="bottom-icon">🕒</span>Dashboard</div>
+      <div class="bottom-item" data-bnav="a_receber" onclick="navigate('a_receber')"><span class="bottom-icon">💰</span>A Receber</div>
+      <div class="bottom-item" data-bnav="finalizados" onclick="navigate('finalizados')"><span class="bottom-icon">✅</span>Finalizados</div>
+      <div class="bottom-item" data-bnav="notas" onclick="navigate('notas')"><span class="bottom-icon">🧾</span>Notas</div>
+    </nav>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCCBkKbHelBdh5dr3yrAEbPXp4RQbvhZ5E",
+      authDomain: "aermanuntencao.firebaseapp.com",
+      projectId: "aermanuntencao",
+      storageBucket: "aermanuntencao.firebasestorage.app",
+      messagingSenderId: "786994474703",
+      appId: "1:786994474703:web:dbf7bf64afeeb28fc4d1ba",
+      measurementId: "G-EKRKTEMJ85"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const ADMIN_EMAIL = "aermanutencao@superdito.com.br";
+    const STORE_DOMAIN = "aermanutencao.com.br";
+    const MAX_TICKET_PHOTOS = 6;
+    const MAX_FIRESTORE_PHOTOS_BYTES = 680000;
+
+    let currentFontScale = parseFloat(localStorage.getItem("ar_font_scale")) || 1;
+
+    function applyFontScale(scale) {
+      const clamped = Math.min(1.40, Math.max(0.84, Math.round(scale * 100) / 100));
+      currentFontScale = clamped;
+      document.documentElement.style.setProperty("--escala", clamped);
+      localStorage.setItem("ar_font_scale", String(clamped));
+    }
+
+    function changeFontScale(delta) {
+      applyFontScale(currentFontScale + delta);
+    }
+
+    applyFontScale(currentFontScale);
+
+    function toggleDarkMode() {
+      const isDark = document.body.classList.toggle("dark-mode");
+      localStorage.setItem("ar_dark", isDark ? "1" : "0");
+    }
+
+    function clearAppLocalCache() {
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith("ar_") && k !== "ar_dark" && k !== "ar_font_scale") {
+          localStorage.removeItem(k);
+        }
+      });
+    }
+
+    let currentUser = null;
+    let pendingUnitLogin = null;
+    let currentFilter = "abertos";
+    let compressedTicketPhotos = [];
+    let compressedFinishPhotos = [];
+    let compressedNotaPhotoBase64 = "";
+    let cachedChamados = [];
+    let cachedNotas = [];
+    let cachedLojas = [];
+    let cachedEquipamentos = [];
+    let selectedTicketIds = new Set();
+    let migrationDone = false;
+    let unsubscribeChamados = null;
+    let unsubscribeNotas = null;
+
+    function setSyncBadge(ok, label) {
+      const badge = document.getElementById("sync-status");
+      if (!badge) return;
+      badge.textContent = label;
+      badge.classList.toggle("error", !ok);
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function safeImageSrc(src) {
+      if (typeof src !== "string") return "";
+      return src.startsWith("data:image/") ? src : "";
+    }
+
+    function getTicketPhotos(ticket) {
+      const list = [];
+      if (Array.isArray(ticket.fotos)) {
+        ticket.fotos.forEach(f => {
+          const valid = safeImageSrc(f);
+          if (valid) list.push(valid);
+        });
+      }
+      if (list.length === 0 && ticket.foto) {
+        const single = safeImageSrc(ticket.foto);
+        if (single) list.push(single);
+      }
+      return list;
+    }
+
+    function getFinishPhotos(ticket) {
+      const list = [];
+      if (Array.isArray(ticket.fotosConclusao)) {
+        ticket.fotosConclusao.forEach(f => {
+          const valid = safeImageSrc(f);
+          if (valid) list.push(valid);
+        });
+      }
+      return list;
+    }
+
+    function renderPhotoGalleryHTML(photos, ticketId, clickAction, isDone) {
+      if (!photos || photos.length === 0) return "";
+      const singleClass = photos.length === 1 ? "single-photo" : "";
+      const doneClass = isDone ? "done-photo" : "";
+      const labelHtml = isDone
+        ? `<div class="photos-section-label done-label">📸 Fotos do Serviço Concluído (${photos.length})</div>`
+        : (photos.length > 1 ? `<div class="photos-section-label">📷 Fotos do Problema (${photos.length})</div>` : "");
+
+      const imgs = photos.map(src => {
+        const onClickAttr = clickAction === "zoom"
+          ? `onclick="openImageSafe(this.src)"`
+          : `onclick="viewTicket('${escapeHTML(ticketId)}')"`;
+        return `<img src="${src}" class="ticket-photo ${doneClass}" ${onClickAttr} />`;
+      }).join("");
+
+      return `${labelHtml}<div class="ticket-photos-grid ${singleClass}">${imgs}</div>`;
+    }
+
+    function renderTicketPhotosHTML(ticket, clickAction) {
+      const problemHtml = renderPhotoGalleryHTML(getTicketPhotos(ticket), ticket.id, clickAction, false);
+      const finishHtml = renderPhotoGalleryHTML(getFinishPhotos(ticket), ticket.id, clickAction, true);
+      return problemHtml + finishHtml;
+    }
+
+    function openImageSafe(src) {
+      const valid = safeImageSrc(src);
+      if (valid) {
+        const win = window.open();
+        if (win) {
+          const img = win.document.createElement("img");
+          img.src = valid;
+          img.style.maxWidth = "100%";
+          win.document.body.appendChild(img);
+        }
+      }
+    }
+
+    function normalizeKey(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function sanitizeUserSlug(str) {
+      return (str || "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9-]/g, "");
+    }
+
+    function stopRealtimeListeners() {
+      if (unsubscribeChamados) { unsubscribeChamados(); unsubscribeChamados = null; }
+      if (unsubscribeNotas) { unsubscribeNotas(); unsubscribeNotas = null; }
+    }
+
+    function startRealtimeListeners() {
+      stopRealtimeListeners();
+      if (!currentUser) return;
+
+      const userEmail = (currentUser.email || "").toLowerCase();
+      const chamadosQuery = currentUser.role === "admin"
+        ? db.collection("chamados")
+        : db.collection("chamados").where("lojaEmail", "==", userEmail);
+
+      unsubscribeChamados = chamadosQuery.onSnapshot((snap) => {
+        cachedChamados = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        setLocal("chamados", cachedChamados);
+        setSyncBadge(true, "● Nuvem Sincronizada");
+        renderUI();
+      }, (err) => {
+        console.error("Erro listener chamados:", err);
+        setSyncBadge(false, "● Erro Nuvem: " + (err.code || "permissão"));
+      });
+
+      const notasQuery = currentUser.role === "admin"
+        ? db.collection("notas_servico")
+        : db.collection("notas_servico").where("lojaEmail", "==", userEmail);
+
+      unsubscribeNotas = notasQuery.onSnapshot((snap) => {
+        cachedNotas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        setLocal("notas_servico", cachedNotas);
+        renderUI();
+      }, (err) => {
+        console.error("Erro listener notas:", err);
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (localStorage.getItem("ar_dark") === "1") {
+        document.body.classList.add("dark-mode");
+      }
+      applyFontScale(currentFontScale);
+
+      auth.onAuthStateChanged(async (firebaseUser) => {
+        if (firebaseUser) {
+          const email = (firebaseUser.email || "").toLowerCase();
+          if (email === ADMIN_EMAIL) {
+            currentUser = { role: "admin", name: "Técnico Manutenção", loja: "Todas", email: email };
+            openApp();
+          } else {
+            const lojas = await fetchCollection("lojas");
+            const userPrefix = email.split("@")[0];
+            const cleanPrefix = normalizeKey(userPrefix);
+            const found = lojas.find(l =>
+              (l.authEmail && l.authEmail.toLowerCase() === email) ||
+              normalizeKey(l.user) === cleanPrefix ||
+              normalizeKey(l.nome) === cleanPrefix
+            );
+
+            if (found) {
+              if (found.firstAccess) {
+                pendingUnitLogin = found;
+                document.getElementById("login-view").style.display = "none";
+                document.getElementById("first-access-view").style.display = "flex";
+                return;
+              }
+              currentUser = { role: "loja", name: found.nome, loja: found.nome, email: email };
+              openApp();
+            } else {
+              stopRealtimeListeners();
+              clearAppLocalCache();
+              await auth.signOut();
+              currentUser = null;
+              document.getElementById("app-view").style.display = "none";
+              document.getElementById("first-access-view").style.display = "none";
+              document.getElementById("login-view").style.display = "flex";
+              const err = document.getElementById("login-error");
+              err.textContent = "Acesso negado: conta não vinculada a nenhuma loja cadastrada.";
+              err.style.display = "block";
+            }
+          }
+        } else {
+          stopRealtimeListeners();
+          clearAppLocalCache();
+          currentUser = null;
+          document.getElementById("app-view").style.display = "none";
+          document.getElementById("first-access-view").style.display = "none";
+          document.getElementById("login-view").style.display = "flex";
+        }
+      });
+    });
+
+    function formatBRL(val) {
+      const num = parseFloat(val) || 0;
+      return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function getLocal(key) { return JSON.parse(localStorage.getItem("ar_" + key) || "[]"); }
+    function setLocal(key, data) { localStorage.setItem("ar_" + key, JSON.stringify(data)); }
+
+    function resolveAuthEmails(input) {
+      const clean = input.trim().toLowerCase();
+      if (!clean) return [];
+      if (clean === "admin" || clean === "tecnico" || clean === "aermanutencao" || clean === ADMIN_EMAIL) {
+        return [ADMIN_EMAIL];
+      }
+      if (clean.includes("@")) {
+        return [clean];
+      }
+      const noAccents = clean.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const compact = noAccents.replace(/[^a-z0-9]/g, "");
+      const hyphenated = noAccents.trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+
+      return [...new Set([
+        `${hyphenated}@${STORE_DOMAIN}`,
+        `${compact}@${STORE_DOMAIN}`,
+        `${hyphenated}@aermanutencao.local`,
+        `${compact}@aermanutencao.local`
+      ])];
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const userInput = document.getElementById("login-user").value;
+      const pass = document.getElementById("login-pass").value;
+      const err = document.getElementById("login-error");
+      const btn = document.getElementById("btn-login-submit");
+
+      err.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Verificando...";
+
+      const candidateEmails = resolveAuthEmails(userInput);
+      let loggedIn = false;
+
+      for (const emailOpt of candidateEmails) {
+        try {
+          await auth.signInWithEmailAndPassword(emailOpt, pass);
+          loggedIn = true;
+          break;
+        } catch (errAuth) {
+          // Testa próxima variação
+        }
+      }
+
+      if (!loggedIn) {
+        err.textContent = "E-mail, usuário ou senha incorretos.";
+        err.style.display = "block";
+      }
+
+      btn.disabled = false;
+      btn.textContent = "Entrar no Sistema";
+    });
+
+    document.getElementById("change-pass-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const p1 = document.getElementById("new-pass").value.trim();
+      const p2 = document.getElementById("confirm-pass").value.trim();
+      const err = document.getElementById("pass-error");
+      const btn = document.getElementById("btn-save-first-pass");
+      err.style.display = "none";
+
+      if (p1 !== p2 || p1.length < 6) {
+        err.style.display = "block";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Atualizando senha...";
+
+      try {
+        const fbUser = auth.currentUser;
+        if (fbUser) {
+          await fbUser.updatePassword(p1);
+        }
+        await updateDocItem("lojas", pendingUnitLogin.id, { firstAccess: false });
+        currentUser = { role: "loja", name: pendingUnitLogin.nome, loja: pendingUnitLogin.nome, email: (fbUser && fbUser.email ? fbUser.email.toLowerCase() : "") };
+        document.getElementById("first-access-view").style.display = "none";
+        openApp();
+      } catch (error) {
+        alert("Erro ao atualizar senha: " + error.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Salvar Nova Senha e Entrar";
+      }
+    });
+
+    async function logout() {
+      stopRealtimeListeners();
+      clearAppLocalCache();
+      await auth.signOut();
+      location.reload();
+    }
+
+    function openApp() {
+      document.getElementById("login-view").style.display = "none";
+      document.getElementById("first-access-view").style.display = "none";
+      document.getElementById("app-view").style.display = "block";
+      document.getElementById("welcome-title").textContent = "Olá, " + currentUser.name;
+      document.getElementById("user-display-name").textContent = currentUser.name;
+      document.getElementById("user-display-role").textContent = currentUser.role === "admin" ? "ADMINISTRADOR / TÉCNICO" : "UNIDADE / GERENTE";
+
+      if (currentUser.role !== "admin") {
+        document.getElementById("admin-menu").classList.add("hidden");
+        document.getElementById("btn-new-nota-shortcut").classList.add("hidden");
+        document.getElementById("client-menu").classList.remove("hidden");
+      } else {
+        document.getElementById("admin-menu").classList.remove("hidden");
+        document.getElementById("btn-new-nota-shortcut").classList.remove("hidden");
+        document.getElementById("client-menu").classList.add("hidden");
+      }
+
+      startRealtimeListeners();
+      refreshAll();
+    }
+
+    function toggleDrawer() {
+      const drawer = document.getElementById("drawer");
+      const overlay = document.getElementById("drawer-overlay");
+      const isOpen = drawer.classList.contains("open");
+      drawer.classList.toggle("open", !isOpen);
+      overlay.style.display = isOpen ? "none" : "block";
+    }
+
+    function openClientPasswordModal() {
+      document.getElementById("drawer").classList.remove("open");
+      document.getElementById("drawer-overlay").style.display = "none";
+      document.getElementById("client-new-pass").value = "";
+      document.getElementById("client-confirm-pass").value = "";
+      document.getElementById("client-pass-error").style.display = "none";
+      document.getElementById("client-password-modal").style.display = "flex";
+    }
+
+    document.getElementById("form-client-password").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const p1 = document.getElementById("client-new-pass").value.trim();
+      const p2 = document.getElementById("client-confirm-pass").value.trim();
+      const err = document.getElementById("client-pass-error");
+      err.style.display = "none";
+
+      if (p1 !== p2 || p1.length < 6) {
+        err.textContent = "As senhas devem coincidir e ter no mínimo 6 caracteres.";
+        err.style.display = "block";
+        return;
+      }
+
+      try {
+        const fbUser = auth.currentUser;
+        if (fbUser) {
+          await fbUser.updatePassword(p1);
+          closeModalById("client-password-modal");
+          alert("Senha alterada com sucesso!");
+        }
+      } catch (error) {
+        alert("Erro ao trocar senha: " + error.message);
+      }
+    });
+
+    function onChangeChamadosLojaFilter() {
+      selectedTicketIds.clear();
+      updateSelectionBar();
+      renderUI();
+    }
+
+    function navigate(page) {
+      document.getElementById("drawer").classList.remove("open");
+      document.getElementById("drawer-overlay").style.display = "none";
+
+      document.querySelectorAll(".nav-item[data-nav]").forEach(el => {
+        el.classList.toggle("active", el.getAttribute("data-nav") === page);
+      });
+      document.querySelectorAll(".bottom-item[data-bnav]").forEach(el => {
+        el.classList.toggle("active", el.getAttribute("data-bnav") === page);
+      });
+
+      ["sec-dashboard", "sec-novo-chamado", "sec-lista", "sec-notas", "sec-equipamentos", "sec-lojas"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+
+      if (page !== "a_receber") {
+        document.getElementById("selection-floating-bar").style.display = "none";
+      }
+
+      if (page === "dashboard") {
+        document.getElementById("sec-dashboard").classList.remove("hidden");
+      } else if (page === "novo-chamado") {
+        document.getElementById("sec-novo-chamado").classList.remove("hidden");
+      } else if (page === "notas") {
+        document.getElementById("sec-notas").classList.remove("hidden");
+      } else if (["abertos", "visualizado", "andamento", "a_receber", "finalizados", "nao_atendidos", "urgentes", "todos"].includes(page)) {
+        currentFilter = page;
+        const titles = {
+          abertos: "Chamados em Aberto",
+          visualizado: "Chamados Visualizados",
+          andamento: "Chamados em Andamento",
+          a_receber: "💰 Serviços Concluídos (A Receber)",
+          finalizados: "✅ Chamados Finalizados (Pagos)",
+          nao_atendidos: "Chamados Não Atendidos",
+          urgentes: "🚨 Chamados Urgentes Ativos",
+          todos: "Todos os Chamados"
+        };
+        document.getElementById("lista-titulo").textContent = titles[page];
+        const hint = document.getElementById("a-receber-hint");
+        if (page === "a_receber" && currentUser.role === "admin") {
+          hint.classList.remove("hidden");
+        } else {
+          hint.classList.add("hidden");
+        }
+        document.getElementById("sec-lista").classList.remove("hidden");
+      } else if (page === "equipamentos") {
+        document.getElementById("sec-equipamentos").classList.remove("hidden");
+      } else if (page === "lojas") {
+        document.getElementById("sec-lojas").classList.remove("hidden");
+      }
+      refreshAll();
+    }
+
+    function openUrgentList() {
+      const urgents = cachedChamados.filter(c => c.prioridade === "Urgente" && c.status !== "a_receber" && c.status !== "finalizados" && c.status !== "nao_atendidos");
+      if (urgents.length === 1) {
+        viewTicket(urgents[0].id);
+      } else {
+        navigate("urgentes");
+      }
+    }
+
+    function formatDuration(ms) {
+      if (!ms || ms < 0) return "menos de 1 min";
+      const totalMins = Math.floor(ms / 60000);
+      const days = Math.floor(totalMins / 1440);
+      const hours = Math.floor((totalMins % 1440) / 60);
+      const mins = totalMins % 60;
+      const parts = [];
+      if (days > 0) parts.push(`${days}d`);
+      if (hours > 0) parts.push(`${hours}h`);
+      parts.push(`${mins}min`);
+      return parts.join(" ");
+    }
+
+    function timeAgo(ts) {
+      if (!ts) return "";
+      const diff = Date.now() - ts;
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return "agora mesmo";
+      if (mins < 60) return `há ${mins} min`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `há ${hrs}h`;
+      return `há ${Math.floor(hrs / 24)} dia(s)`;
+    }
+
+    function compressImageFile(file, maxWidth, quality) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onload = function () {
+            const canvas = document.createElement("canvas");
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => resolve("");
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderMultiPhotoPreviews(type) {
+      const isFinish = type === "finish";
+      const list = isFinish ? compressedFinishPhotos : compressedTicketPhotos;
+      const box = document.getElementById(isFinish ? "finish-photo-preview-box" : "photo-preview-box");
+      const grid = document.getElementById(isFinish ? "finish-photo-preview-grid" : "photo-preview-grid");
+
+      if (list.length === 0) {
+        box.style.display = "none";
+        grid.innerHTML = "";
+        return;
+      }
+      box.style.display = "block";
+      grid.innerHTML = list.map((src, idx) => `
+        <div class="multi-preview-item ${isFinish ? 'done-item' : ''}">
+          <img src="${src}" alt="Prévia ${idx + 1}" />
+          <button type="button" class="multi-preview-remove" onclick="removePhotoAt('${type}', ${idx})" title="Remover foto">✕</button>
+        </div>
+      `).join("");
+    }
+
+    function removePhotoAt(type, index) {
+      if (type === "finish") {
+        compressedFinishPhotos.splice(index, 1);
+      } else {
+        compressedTicketPhotos.splice(index, 1);
+      }
+      renderMultiPhotoPreviews(type);
+    }
+
+    async function handlePhotoCompress(event, type) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      if (type === "ticket" || type === "finish") {
+        const targetList = type === "finish" ? compressedFinishPhotos : compressedTicketPhotos;
+        const remainingSlots = MAX_TICKET_PHOTOS - targetList.length;
+        if (remainingSlots <= 0) {
+          alert(`Limite máximo de ${MAX_TICKET_PHOTOS} fotos atingido.`);
+          event.target.value = "";
+          return;
+        }
+        const selectedFiles = files.slice(0, remainingSlots);
+        if (files.length > remainingSlots) {
+          alert(`Apenas as primeiras ${remainingSlots} foto(s) foram adicionadas (máximo de ${MAX_TICKET_PHOTOS}).`);
+        }
+
+        for (const file of selectedFiles) {
+          const base64 = await compressImageFile(file, 520, 0.48);
+          if (base64) {
+            targetList.push(base64);
+          }
+        }
+        event.target.value = "";
+        renderMultiPhotoPreviews(type);
+      } else if (type === "nota") {
+        const base64 = await compressImageFile(files[0], 680, 0.6);
+        if (base64) {
+          compressedNotaPhotoBase64 = base64;
+          document.getElementById("nota-photo-preview-img").src = base64;
+          document.getElementById("nota-photo-preview-box").style.display = "block";
+        }
+      }
+    }
+
+    function clearPhoto(type) {
+      if (type === "ticket") {
+        compressedTicketPhotos = [];
+        document.getElementById("ch-foto").value = "";
+        document.getElementById("ch-foto-cam").value = "";
+        renderMultiPhotoPreviews("ticket");
+      } else if (type === "finish") {
+        compressedFinishPhotos = [];
+        document.getElementById("finish-fotos").value = "";
+        document.getElementById("finish-fotos-cam").value = "";
+        renderMultiPhotoPreviews("finish");
+      } else if (type === "nota") {
+        compressedNotaPhotoBase64 = "";
+        document.getElementById("nota-nf-file").value = "";
+        document.getElementById("nota-photo-preview-box").style.display = "none";
+      }
+    }
+
+    async function fetchCollection(col) {
+      try {
+        let snap;
+        if (currentUser && currentUser.role !== "admin" && (col === "chamados" || col === "notas_servico")) {
+          snap = await db.collection(col).where("lojaEmail", "==", currentUser.email.toLowerCase()).get();
+        } else {
+          snap = await db.collection(col).get();
+        }
+        const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        setLocal(col, data);
+        setSyncBadge(true, "● Nuvem Sincronizada");
+        return data;
+      } catch (e) {
+        console.error("Erro ao buscar coleção " + col + ":", e);
+        setSyncBadge(false, "● Falha Sincronização");
+        return getLocal(col);
+      }
+    }
+
+    async function migrateMissingLojaEmails(lojas, chamados, notas) {
+      if (migrationDone || !currentUser || currentUser.role !== "admin") return;
+      migrationDone = true;
+
+      const resolveEmailByLojaName = (lojaName) => {
+        const key = normalizeKey(lojaName);
+        const found = lojas.find(l => normalizeKey(l.nome) === key || normalizeKey(l.user) === key);
+        if (found && found.authEmail) return found.authEmail.toLowerCase();
+        if (found && found.user) return `${sanitizeUserSlug(found.user)}@${STORE_DOMAIN}`;
+        const slug = sanitizeUserSlug(lojaName);
+        return slug ? `${slug}@${STORE_DOMAIN}` : "";
+      };
+
+      for (const c of chamados) {
+        if (!c.lojaEmail && c.loja) {
+          const email = resolveEmailByLojaName(c.loja);
+          if (email) {
+            c.lojaEmail = email;
+            db.collection("chamados").doc(c.id).update({ lojaEmail: email }).catch(() => {});
+          }
+        }
+      }
+
+      for (const n of notas) {
+        if (!n.lojaEmail && n.loja) {
+          const email = resolveEmailByLojaName(n.loja);
+          if (email) {
+            n.lojaEmail = email;
+            db.collection("notas_servico").doc(n.id).update({ lojaEmail: email }).catch(() => {});
+          }
+        }
+      }
+    }
+
+    async function addItem(col, item) {
+      item.createdAt = new Date().toLocaleString("pt-BR");
+      item.timestamp = Date.now();
+      try {
+        const docRef = await db.collection(col).add(item);
+        item.id = docRef.id;
+        setSyncBadge(true, "● Salvo na Nuvem");
+        await refreshAll();
+        return item.id;
+      } catch (e) {
+        console.error("Erro ao gravar na nuvem (" + col + "):", e);
+        setSyncBadge(false, "● Erro ao Salvar na Nuvem");
+        alert(
+          "ERRO AO SALVAR NA NUVEM!\n\n" +
+          "O chamado NÃO foi enviado para a central.\n" +
+          "Motivo técnico: " + (e.code || e.message) + "\n\n" +
+          "Verifique sua conexão ou as regras de permissão do Firestore."
+        );
+        throw e;
+      }
+    }
+
+    async function updateDocItem(col, id, fields) {
+      try {
+        await db.collection(col).doc(id).update(fields);
+        setSyncBadge(true, "● Nuvem Sincronizada");
+      } catch (e) {
+        console.error("Erro ao atualizar (" + col + "):", e);
+        alert("Erro ao atualizar na nuvem: " + (e.code || e.message));
+        throw e;
+      }
+      await refreshAll();
+    }
+
+    async function updateStatus(id, newStatus, extraFields = {}) {
+      const ticket = cachedChamados.find(c => c.id === id);
+      const now = Date.now();
+      const nowStr = new Date(now).toLocaleString("pt-BR");
+      const updates = { status: newStatus, ...extraFields };
+
+      if (newStatus === "visualizado") {
+        updates.viewedAt = nowStr;
+        updates.viewedTimestamp = now;
+      } else if (newStatus === "andamento") {
+        updates.startedAt = nowStr;
+        updates.startedTimestamp = now;
+      } else if (newStatus === "a_receber") {
+        if (!ticket || !ticket.finishedAt) {
+          updates.finishedAt = nowStr;
+          updates.finishedTimestamp = now;
+          const startRef = (ticket && ticket.startedTimestamp) ? ticket.startedTimestamp : (ticket && ticket.timestamp ? ticket.timestamp : now);
+          updates.durationMs = now - startRef;
+        }
+        updates.paidAt = "";
+      } else if (newStatus === "finalizados") {
+        updates.paidAt = nowStr;
+      } else if (newStatus === "nao_atendidos") {
+        updates.closedAt = nowStr;
+      }
+
+      await updateDocItem("chamados", id, updates);
+      if (document.getElementById("ticket-modal").style.display === "flex") {
+        viewTicket(id);
+      }
+    }
+
+    function updateEquipamentosDropdown() {
+      const lojaSelecionada = document.getElementById("ch-loja").value;
+      const lojaKey = normalizeKey(lojaSelecionada);
+      const chEq = document.getElementById("ch-equipamento");
+      const eqDaLoja = cachedEquipamentos.filter(eq => normalizeKey(eq.loja) === lojaKey);
+      chEq.innerHTML = `<option value="Nenhum / não se aplica">Nenhum / não se aplica</option>` +
+        eqDaLoja.map(eq => {
+          const label = `${escapeHTML(eq.nome)}${eq.modelo ? ' (' + escapeHTML(eq.modelo) + ')' : ''}`;
+          return `<option value="${label}">${escapeHTML(eq.nome)}${eq.modelo ? ' - ' + escapeHTML(eq.modelo) : ''}</option>`;
+        }).join("");
+    }
+
+    function openFinishTicketModal(id) {
+      const ticket = cachedChamados.find(c => c.id === id);
+      if (!ticket) return;
+      document.getElementById("finish-ticket-id").value = ticket.id;
+      document.getElementById("finish-ticket-header").textContent = `${ticket.loja} • ${ticket.titulo}`;
+      document.getElementById("finish-servico").value = ticket.servicoRealizado || "";
+      document.getElementById("finish-pecas").value = ticket.pecasTrocadas || "";
+      compressedFinishPhotos = [...getFinishPhotos(ticket)];
+      document.getElementById("finish-fotos").value = "";
+      document.getElementById("finish-fotos-cam").value = "";
+      renderMultiPhotoPreviews("finish");
+      document.getElementById("finish-ticket-modal").style.display = "flex";
+    }
+
+    document.getElementById("form-finish-ticket").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("finish-ticket-id").value;
+      const ticket = cachedChamados.find(c => c.id === id);
+
+      const existingProblemBytes = ticket ? getTicketPhotos(ticket).reduce((acc, item) => acc + item.length, 0) : 0;
+      const finishBytes = compressedFinishPhotos.reduce((acc, item) => acc + item.length, 0);
+      if (existingProblemBytes + finishBytes > MAX_FIRESTORE_PHOTOS_BYTES) {
+        alert("O total de fotos (abertura + conclusão) ultrapassou o tamanho máximo permitido na nuvem. Remova 1 ou 2 fotos e tente novamente.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-submit-finish");
+      btn.disabled = true;
+      btn.textContent = "Concluindo...";
+
+      try {
+        const servico = document.getElementById("finish-servico").value.trim();
+        const pecas = document.getElementById("finish-pecas").value.trim() || "Nenhuma peça trocada";
+        const resumoNota = pecas !== "Nenhuma peça trocada" ? `Serviço: ${servico} | Peças: ${pecas}` : `Serviço: ${servico}`;
+        const targetStatus = (ticket && ticket.status === "finalizados") ? "finalizados" : "a_receber";
+
+        await updateStatus(id, targetStatus, {
+          servicoRealizado: servico,
+          pecasTrocadas: pecas,
+          obsTecnica: resumoNota,
+          fotosConclusao: compressedFinishPhotos
+        });
+        clearPhoto("finish");
+        closeModalById("finish-ticket-modal");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✅ Concluir Atendimento";
+      }
+    });
+
+    async function deleteItem(col, id) {
+      if (!confirm("Deseja excluir este registro permanentemente?")) return;
+      try {
+        await db.collection(col).doc(id).delete();
+      } catch (e) {
+        alert("Erro ao excluir na nuvem: " + (e.code || e.message));
+        return;
+      }
+      closeModalById("ticket-modal");
+      refreshAll();
+    }
+
+    function openEditTicketModal(id) {
+      const ticket = cachedChamados.find(c => c.id === id);
+      if (!ticket) return;
+      document.getElementById("edit-ch-id").value = ticket.id;
+      document.getElementById("edit-ch-prioridade").value = ticket.prioridade || "Média";
+      document.getElementById("edit-ch-titulo").value = ticket.titulo || "";
+      document.getElementById("edit-ch-descricao").value = ticket.descricao || "";
+      closeModalById("ticket-modal");
+      document.getElementById("edit-ticket-modal").style.display = "flex";
+    }
+
+    document.getElementById("form-edit-chamado").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("edit-ch-id").value;
+      await updateDocItem("chamados", id, {
+        prioridade: document.getElementById("edit-ch-prioridade").value,
+        titulo: document.getElementById("edit-ch-titulo").value.trim(),
+        descricao: document.getElementById("edit-ch-descricao").value.trim()
+      });
+      closeModalById("edit-ticket-modal");
+      alert("Chamado atualizado com sucesso!");
+    });
+
+    function openPriceModal(id) {
+      const ticket = cachedChamados.find(c => c.id === id);
+      if (!ticket) return;
+      document.getElementById("price-ticket-id").value = ticket.id;
+      document.getElementById("price-ticket-title").textContent = `${ticket.loja} • ${ticket.titulo}`;
+      document.getElementById("price-labor").value = ticket.valorMaoDeObra || "";
+      document.getElementById("price-parts").value = ticket.valorPecas || 0;
+      document.getElementById("price-notes").value = ticket.obsTecnica || "";
+      document.getElementById("price-modal").style.display = "flex";
+    }
+
+    document.getElementById("form-ticket-price").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("price-ticket-id").value;
+      const labor = parseFloat(document.getElementById("price-labor").value) || 0;
+      const parts = parseFloat(document.getElementById("price-parts").value) || 0;
+      await updateDocItem("chamados", id, {
+        valorMaoDeObra: labor,
+        valorPecas: parts,
+        valorTotal: labor + parts,
+        obsTecnica: document.getElementById("price-notes").value.trim()
+      });
+      closeModalById("price-modal");
+      if (document.getElementById("ticket-modal").style.display === "flex") viewTicket(id);
+    });
+
+    function toggleTicketSelection(id) {
+      if (selectedTicketIds.has(id)) selectedTicketIds.delete(id);
+      else selectedTicketIds.add(id);
+      updateSelectionBar();
+      renderUI();
+    }
+
+    function clearTicketSelection() {
+      selectedTicketIds.clear();
+      updateSelectionBar();
+      renderUI();
+    }
+
+    function updateSelectionBar() {
+      const bar = document.getElementById("selection-floating-bar");
+      if (currentFilter !== "a_receber" || currentUser.role !== "admin" || selectedTicketIds.size === 0) {
+        bar.style.display = "none";
+        return;
+      }
+      const selectedList = cachedChamados.filter(c => selectedTicketIds.has(c.id));
+      const sum = selectedList.reduce((acc, item) => acc + (parseFloat(item.valorTotal) || 0), 0);
+      document.getElementById("sel-bar-count").textContent = selectedList.length === 1 ? "1 serviço selecionado" : `${selectedList.length} serviços selecionados`;
+      document.getElementById("sel-bar-total").textContent = `Total acumulado: ${formatBRL(sum)}`;
+      bar.style.display = "flex";
+    }
+
+    function openCreateNotaModal() {
+      const selectedList = cachedChamados.filter(c => selectedTicketIds.has(c.id));
+      if (selectedList.length === 0) return;
+      const lojasUnicas = [...new Set(selectedList.map(c => c.loja))];
+      if (lojasUnicas.length > 1) {
+        alert("Selecione apenas serviços da MESMA loja.");
+        return;
+      }
+      const total = selectedList.reduce((acc, item) => acc + (parseFloat(item.valorTotal) || 0), 0);
+      document.getElementById("nota-preview-summary").innerHTML = `
+        <div style="background:var(--navy);color:#FFF;padding:12px 14px;border-radius:14px;margin-bottom:10px;">
+          <div style="font-size:calc(11px * var(--escala));color:var(--yellow);font-weight:800;">CLIENTE / UNIDADE</div>
+          <div style="font-size:calc(17px * var(--escala));font-weight:800;">${escapeHTML(lojasUnicas[0])}</div>
+          <div style="font-size:calc(13px * var(--escala));margin-top:4px;">${selectedList.length} serviço(s) • <strong>Total: ${formatBRL(total)}</strong></div>
+        </div>
+      `;
+      compressedNotaPhotoBase64 = "";
+      document.getElementById("nota-nf-file").value = "";
+      document.getElementById("nota-photo-preview-box").style.display = "none";
+      document.getElementById("create-nota-modal").style.display = "flex";
+    }
+
+    document.getElementById("form-create-nota").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const selectedList = cachedChamados.filter(c => selectedTicketIds.has(c.id));
+      if (selectedList.length === 0) return;
+      const lojaNome = selectedList[0].loja;
+      const foundLoja = cachedLojas.find(l => normalizeKey(l.nome) === normalizeKey(lojaNome));
+      const lojaEmail = foundLoja && foundLoja.authEmail ? foundLoja.authEmail.toLowerCase() : (selectedList[0].lojaEmail || "");
+      const totalGeral = selectedList.reduce((acc, item) => acc + (parseFloat(item.valorTotal) || 0), 0);
+      const numeroNota = "NS:" + String(cachedNotas.length + 1).padStart(4, "0");
+
+      const itensNota = selectedList.map(c => ({
+        ticketId: c.id,
+        titulo: c.titulo,
+        equipamento: c.equipamento,
+        motivo: c.descricao,
+        servicoRealizado: c.obsTecnica || c.servicoRealizado || c.descricao,
+        dataFinalizacao: c.finishedAt || c.createdAt,
+        duracao: c.durationMs ? formatDuration(c.durationMs) : "-",
+        valorMaoDeObra: parseFloat(c.valorMaoDeObra) || 0,
+        valorPecas: parseFloat(c.valorPecas) || 0,
+        valorTotal: parseFloat(c.valorTotal) || 0
+      }));
+
+      try {
+        const notaId = await addItem("notas_servico", {
+          numero: numeroNota,
+          loja: lojaNome,
+          lojaEmail: lojaEmail,
+          lojaCnpj: foundLoja ? foundLoja.cnpj : "",
+          itens: itensNota,
+          valorTotal: totalGeral,
+          pix: document.getElementById("nota-pix").value.trim(),
+          observacao: document.getElementById("nota-obs").value.trim(),
+          notaFiscalFoto: compressedNotaPhotoBase64 || "",
+          statusPagamento: "em_aberto"
+        });
+
+        for (const c of selectedList) {
+          await updateDocItem("chamados", c.id, { notaId: notaId, notaNumero: numeroNota });
+        }
+
+        selectedTicketIds.clear();
+        updateSelectionBar();
+        closeModalById("create-nota-modal");
+        navigate("notas");
+        setTimeout(() => viewNotaReceipt(notaId), 250);
+      } catch (err) {
+        // Alerta já exibido por addItem
+      }
+    });
+
+    async function toggleNotaStatus(notaId, newStatus) {
+      const nota = cachedNotas.find(n => n.id === notaId);
+      const nowStr = new Date().toLocaleString("pt-BR");
+
+      await updateDocItem("notas_servico", notaId, {
+        statusPagamento: newStatus,
+        paidAt: newStatus === "pago" ? nowStr : ""
+      });
+
+      if (nota && Array.isArray(nota.itens)) {
+        const nextTicketStatus = newStatus === "pago" ? "finalizados" : "a_receber";
+        for (const it of nota.itens) {
+          if (it.ticketId) {
+            await updateDocItem("chamados", it.ticketId, {
+              status: nextTicketStatus,
+              paidAt: newStatus === "pago" ? nowStr : ""
+            });
+          }
+        }
+      }
+
+      if (document.getElementById("receipt-pdf-modal").style.display === "flex") viewNotaReceipt(notaId);
+    }
+
+    function viewNotaReceipt(notaId) {
+      const nota = cachedNotas.find(n => n.id === notaId);
+      if (!nota) return;
+      const isPago = nota.statusPagamento === "pago";
+      const safeNotaId = escapeHTML(nota.id);
+      const validNfFoto = safeImageSrc(nota.notaFiscalFoto);
+
+      document.getElementById("receipt-admin-actions").innerHTML = currentUser.role === "admin" ? `
+        ${!isPago ? `<button class="btn-sm btn-done" onclick="toggleNotaStatus('${safeNotaId}', 'pago')">✅ Marcar Pago</button>` : `<button class="btn-sm btn-unattended" onclick="toggleNotaStatus('${safeNotaId}', 'em_aberto')">↩️ Reabrir</button>`}
+        <button class="btn-sm btn-del" onclick="deleteNota('${safeNotaId}')">🗑️</button>
+      ` : "";
+
+      const itensHtml = (nota.itens || []).map((it, idx) => `
+        <div class="receipt-service-item">
+          <div class="receipt-service-top">
+            <span>${idx + 1}. ${escapeHTML(it.titulo)}</span>
+            <span>${formatBRL(it.valorTotal)}</span>
+          </div>
+          <div class="receipt-service-desc">
+            <strong>Equipamento:</strong> ${escapeHTML(it.equipamento)} • <strong>Concluído:</strong> ${escapeHTML(it.dataFinalizacao || "-")} (${escapeHTML(it.duracao)})<br/>
+            <strong>Serviço:</strong> ${escapeHTML(it.servicoRealizado)}
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("printable-receipt-area").innerHTML = `
+        <div class="receipt-sheet">
+          <div class="receipt-header">
+            <div class="receipt-header-top">
+              <img src="logo.png" class="receipt-logo" alt="A&R" onerror="this.style.display='none'" />
+              <div class="receipt-company">
+                <div class="receipt-company-name">A&R MANUTENÇÃO E INSTALAÇÃO LTDA</div>
+                <div class="receipt-company-cnpj">CNPJ: 62.659.358/0001-88 • Cláudio - MG</div>
+                <div class="receipt-slogan">⚡ SOLUÇÕES RÁPIDAS E PRECISAS</div>
+              </div>
+            </div>
+          </div>
+          <div class="receipt-body-white">
+            <div style="text-align:center;font-weight:900;font-size:15px;color:#0F294A;margin-bottom:10px;text-transform:uppercase;">
+              NOTA DE PRESTAÇÃO DE SERVIÇO • ${escapeHTML(nota.numero)}
+            </div>
+            <div class="receipt-meta-grid">
+              <div>
+                <div style="color:#64748B;font-size:11px;font-weight:700;">CLIENTE / UNIDADE</div>
+                <div style="font-size:15px;font-weight:900;color:#0F294A;">${escapeHTML(nota.loja)}</div>
+                ${nota.lojaCnpj ? `<div style="font-size:12px;color:#475569;font-weight:700;">CNPJ: ${escapeHTML(nota.lojaCnpj)}</div>` : ""}
+              </div>
+              <div style="text-align:right;">
+                <div style="color:#64748B;font-size:11px;font-weight:700;">EMISSÃO</div>
+                <div style="font-weight:800;">${escapeHTML(nota.createdAt || "-")}</div>
+                <span class="badge ${isPago ? 'badge-nota-ok' : 'badge-nota-open'}" style="margin-top:4px;display:inline-block;">${isPago ? '✅ PAGO' : '⏳ EM ABERTO'}</span>
+              </div>
+            </div>
+            ${itensHtml}
+            ${nota.observacao ? `<div style="margin-top:10px;padding:8px 10px;background:#FFFBEB;border-radius:8px;font-size:12px;color:#92400E;"><strong>Obs.:</strong> ${escapeHTML(nota.observacao)}</div>` : ""}
+            <div class="receipt-total-box">
+              <span style="font-size:14px;font-weight:900;color:#0F294A;">VALOR TOTAL</span>
+              <span style="font-size:20px;font-weight:900;color:#0F294A;">${formatBRL(nota.valorTotal)}</span>
+            </div>
+            ${validNfFoto ? `<div style="margin-top:16px;border-top:1.5px dashed #CBD5E1;padding-top:12px;"><img src="${validNfFoto}" style="width:100%;max-height:280px;object-fit:contain;border-radius:8px;" /></div>` : ""}
+          </div>
+          <div class="receipt-footer">
+            ${nota.pix ? `<div style="margin-bottom:6px;color:#FFD700;font-weight:800;">CHAVE PIX: ${escapeHTML(nota.pix)}</div>` : ""}
+            <div>Garantia técnica A&R Manutenção.</div>
+            <div class="signature-line">A&R Manutenção e Instalação LTDA / Assinatura Cliente</div>
+          </div>
+        </div>
+      `;
+      document.getElementById("receipt-pdf-modal").style.display = "flex";
+    }
+
+    async function deleteNota(notaId) {
+      if (!confirm("Deseja excluir esta Nota de Serviço?")) return;
+      try { await db.collection("notas_servico").doc(notaId).delete(); } catch(e) {
+        alert("Erro ao excluir nota na nuvem: " + (e.code || e.message));
+        return;
+      }
+      closeModalById("receipt-pdf-modal");
+      refreshAll();
+    }
+
+    async function viewTicket(id) {
+      let ticket = cachedChamados.find(c => c.id === id);
+      if (!ticket) return;
+      if (currentUser.role === "admin" && ticket.status === "abertos") {
+        await updateStatus(id, "visualizado");
+        ticket = cachedChamados.find(c => c.id === id) || { ...ticket, status: "visualizado" };
+      }
+
+      const safeId = escapeHTML(ticket.id);
+      const photosHtml = renderTicketPhotosHTML(ticket, "zoom");
+      const statusLabels = {
+        abertos: "Em aberto",
+        visualizado: "Visualizado",
+        andamento: "Em andamento",
+        a_receber: "A Receber",
+        finalizados: "Finalizado (Pago)",
+        nao_atendidos: "Não atendido"
+      };
+      const isDoneOrReceivable = ticket.status === "a_receber" || ticket.status === "finalizados";
+
+      document.getElementById("ticket-modal-content").innerHTML = `
+        <div class="item-header">
+          <div class="badge-group">
+            <span class="badge ${getPriorityBadgeClass(ticket.prioridade)}">${escapeHTML(ticket.prioridade)}</span>
+            <span class="badge badge-st-${escapeHTML(ticket.status)}">${escapeHTML(statusLabels[ticket.status] || ticket.status)}</span>
+          </div>
+          <span class="badge badge-status">${escapeHTML(ticket.loja)}</span>
+        </div>
+        <div class="item-title" style="font-size:calc(19px * var(--escala));margin-top:6px;">${escapeHTML(ticket.titulo)}</div>
+        <div class="item-meta">Equipamento: ${escapeHTML(ticket.equipamento)}<br/>Aberto por: ${escapeHTML(ticket.autor)} em ${escapeHTML(ticket.createdAt || "-")}</div>
+        <p class="item-desc-text" style="background:var(--bg-light);padding:12px;border-radius:14px;border:1px solid var(--border);">${escapeHTML(ticket.descricao)}</p>
+        ${isDoneOrReceivable && ticket.servicoRealizado ? `<div class="tech-report-box"><strong>Serviço:</strong> ${escapeHTML(ticket.servicoRealizado)}${ticket.pecasTrocadas ? `<br/><strong>Peças:</strong> ${escapeHTML(ticket.pecasTrocadas)}` : ""}</div>` : ""}
+        ${isDoneOrReceivable && ticket.durationMs ? `<div class="duration-pill">⏱️ Duração: ${formatDuration(ticket.durationMs)}</div>` : ""}
+        ${ticket.valorTotal > 0 ? `<div class="price-pill" style="display:block;margin-top:10px;">🧾 Valor: ${formatBRL(ticket.valorTotal)}</div>` : ""}
+        ${photosHtml}
+        ${currentUser.role === "admin" ? `
+          <div class="item-actions" style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
+            ${(ticket.status === "abertos" || ticket.status === "visualizado") ? `<button class="btn-sm btn-gold" onclick="updateStatus('${safeId}', 'andamento')">▶️ Iniciar</button>` : ""}
+            ${ticket.status === "andamento" ? `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">✅ Concluir Serviço</button>` : ""}
+            ${ticket.status === "finalizados" ? `<button class="btn-sm btn-receivable" onclick="updateStatus('${safeId}', 'a_receber')">↩️ Mover p/ A Receber</button>` : ""}
+            ${isDoneOrReceivable ? `<button class="btn-sm btn-gold" onclick="openPriceModal('${safeId}')">💰 Valor</button>` : ""}
+            ${isDoneOrReceivable ? `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">📸 Editar Conclusão / Fotos</button>` : ""}
+            <button class="btn-sm btn-status" onclick="openEditTicketModal('${safeId}')">✏️ Editar</button>
+            <button class="btn-sm btn-del" onclick="deleteItem('chamados', '${safeId}')">🗑️ Excluir</button>
+          </div>
+        ` : ""}
+      `;
+      document.getElementById("ticket-modal").style.display = "flex";
+    }
+
+    function closeModalById(id, e) {
+      if (!e || e.target.id === id) document.getElementById(id).style.display = "none";
+    }
+
+    function getPriorityBadgeClass(p) {
+      if (p === "Urgente") return "badge-urgente";
+      if (p === "Alta") return "badge-alta";
+      if (p === "Média") return "badge-media";
+      return "badge-baixa";
+    }
+
+    document.getElementById("form-loja").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-save-loja");
+      const nome = document.getElementById("lj-nome").value.trim();
+      const cnpj = document.getElementById("lj-cnpj").value.trim();
+      const rawUser = sanitizeUserSlug(document.getElementById("lj-user").value);
+      const rawPass = document.getElementById("lj-pass").value.trim();
+      const authEmail = `${rawUser}@${STORE_DOMAIN}`;
+
+      btn.disabled = true;
+      btn.textContent = "Criando conta segura...";
+      try {
+        const secondaryApp = firebase.apps.find(a => a.name === "Secondary") || firebase.initializeApp(firebaseConfig, "Secondary");
+        try {
+          await secondaryApp.auth().createUserWithEmailAndPassword(authEmail, rawPass);
+          await secondaryApp.auth().signOut();
+        } catch (authErr) {
+          if (authErr.code !== "auth/email-already-in-use") {
+            throw authErr;
+          }
+        }
+        await addItem("lojas", { nome: nome, cnpj: cnpj, user: rawUser, authEmail: authEmail, firstAccess: true });
+        e.target.reset();
+        alert(`Loja "${nome}" cadastrada com sucesso!\nLogin: ${rawUser}\nE-mail: ${authEmail}`);
+      } catch (error) {
+        alert("Erro ao criar acesso: " + error.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "+ Cadastrar Loja e Gerar Acesso";
+      }
+    });
+
+    document.getElementById("form-equipamento").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await addItem("equipamentos", {
+          loja: document.getElementById("eq-loja").value,
+          nome: document.getElementById("eq-nome").value.trim(),
+          modelo: document.getElementById("eq-modelo").value.trim()
+        });
+        e.target.reset();
+        alert("Equipamento cadastrado!");
+      } catch (err) {}
+    });
+
+    document.getElementById("form-chamado").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const totalBytes = compressedTicketPhotos.reduce((acc, item) => acc + item.length, 0);
+      if (totalBytes > MAX_FIRESTORE_PHOTOS_BYTES) {
+        alert("O conjunto de fotos ultrapassou o tamanho máximo permitido na nuvem (680 KB). Remova 1 ou 2 fotos e tente novamente.");
+        return;
+      }
+      const btn = document.getElementById("btn-save-chamado");
+      btn.disabled = true;
+      btn.textContent = "Enviando para nuvem...";
+
+      try {
+        const lojaNome = document.getElementById("ch-loja").value;
+        const foundLoja = cachedLojas.find(l => normalizeKey(l.nome) === normalizeKey(lojaNome));
+        const lojaEmail = currentUser.role === "loja"
+          ? currentUser.email.toLowerCase()
+          : (foundLoja && foundLoja.authEmail ? foundLoja.authEmail.toLowerCase() : `${sanitizeUserSlug(lojaNome)}@${STORE_DOMAIN}`);
+
+        await addItem("chamados", {
+          loja: lojaNome,
+          lojaEmail: lojaEmail,
+          prioridade: document.getElementById("ch-prioridade").value,
+          equipamento: document.getElementById("ch-equipamento").value,
+          titulo: document.getElementById("ch-titulo").value.trim(),
+          descricao: document.getElementById("ch-descricao").value.trim(),
+          autor: document.getElementById("ch-autor").value.trim(),
+          foto: compressedTicketPhotos[0] || "",
+          fotos: compressedTicketPhotos,
+          status: "abertos"
+        });
+        clearPhoto("ticket");
+        e.target.reset();
+        navigate("dashboard");
+      } catch (err) {
+        // Erro já exibido no alerta
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "+ Salvar Chamado";
+      }
+    });
+
+    async function refreshAll() {
+      if (!currentUser) return;
+      const [lojas, equipamentos, chamados, notas] = await Promise.all([
+        fetchCollection("lojas"),
+        fetchCollection("equipamentos"),
+        fetchCollection("chamados"),
+        fetchCollection("notas_servico")
+      ]);
+      cachedLojas = lojas;
+      cachedEquipamentos = equipamentos;
+      cachedChamados = chamados;
+      cachedNotas = notas;
+
+      if (currentUser.role === "admin") {
+        await migrateMissingLojaEmails(lojas, chamados, notas);
+      }
+
+      renderUI();
+    }
+
+    function renderUI() {
+      if (!currentUser) return;
+      const lojas = cachedLojas;
+      const equipamentos = cachedEquipamentos;
+      let chamados = [...cachedChamados];
+      let notas = [...cachedNotas];
+
+      chamados.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      notas.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+      if (currentUser.role !== "admin") {
+        const userLojaKey = normalizeKey(currentUser.loja);
+        chamados = chamados.filter(c => normalizeKey(c.loja) === userLojaKey);
+        notas = notas.filter(n => normalizeKey(n.loja) === userLojaKey);
+      }
+
+      const abertosList = chamados.filter(c => c.status === "abertos");
+      document.getElementById("bell-dot").style.display = abertosList.length > 0 ? "block" : "none";
+
+      document.getElementById("count-abertos").textContent = abertosList.length;
+      document.getElementById("count-visualizado").textContent = chamados.filter(c => c.status === "visualizado").length;
+      document.getElementById("count-andamento").textContent = chamados.filter(c => c.status === "andamento").length;
+      document.getElementById("count-a-receber").textContent = chamados.filter(c => c.status === "a_receber").length;
+      document.getElementById("count-finalizados").textContent = chamados.filter(c => c.status === "finalizados").length;
+      document.getElementById("count-notas").textContent = notas.length;
+
+      const urgentesAtivos = chamados.filter(c => c.prioridade === "Urgente" && c.status !== "a_receber" && c.status !== "finalizados" && c.status !== "nao_atendidos");
+      const urgentBanner = document.getElementById("urgent-banner-dedicated");
+      if (urgentesAtivos.length > 0) {
+        urgentBanner.style.display = "block";
+        document.getElementById("urgent-count-pill").textContent = urgentesAtivos.length === 1 ? "1 CHAMADO" : `${urgentesAtivos.length} CHAMADOS`;
+        document.getElementById("urgent-banner-meta").textContent = `Loja: ${urgentesAtivos[0].loja} | Status: ${urgentesAtivos[0].status.toUpperCase()}`;
+        document.getElementById("urgent-banner-desc").textContent = `🚨 ${urgentesAtivos[0].titulo}`;
+      } else {
+        urgentBanner.style.display = "none";
+      }
+
+      const statusLabels = {
+        abertos: "Em aberto",
+        visualizado: "Visualizado",
+        andamento: "Em andamento",
+        a_receber: "A Receber",
+        finalizados: "Finalizado",
+        nao_atendidos: "Não atendido"
+      };
+
+      document.getElementById("recent-chamados-container").innerHTML = chamados.slice(0, 5).map(c => `
+        <div class="recent-row" onclick="viewTicket('${escapeHTML(c.id)}')">
+          <div>
+            <div class="recent-store">${escapeHTML(c.loja)} ${c.prioridade === "Urgente" ? "• 🚨 URGENTE" : ""}</div>
+            <div class="recent-title">${escapeHTML(c.titulo)}</div>
+            <div class="recent-time">${timeAgo(c.timestamp)}</div>
+          </div>
+          <span class="badge badge-st-${escapeHTML(c.status)}">${escapeHTML(statusLabels[c.status] || c.status)}</span>
+        </div>
+      `).join("") || `<p style="color:var(--muted);font-size:calc(13px * var(--escala));padding:8px 0;">Nenhum chamado registrado.</p>`;
+
+      const chLoja = document.getElementById("ch-loja");
+      const eqLoja = document.getElementById("eq-loja");
+      const prevLoja = chLoja.value;
+
+      if (currentUser.role === "admin") {
+        const opts = lojas.map(l => `<option value="${escapeHTML(l.nome)}">${escapeHTML(l.nome)}</option>`).join("") || `<option value="">Cadastre uma loja</option>`;
+        chLoja.innerHTML = opts;
+        eqLoja.innerHTML = opts;
+        if (prevLoja) chLoja.value = prevLoja;
+      } else {
+        chLoja.innerHTML = `<option value="${escapeHTML(currentUser.loja)}">${escapeHTML(currentUser.loja)}</option>`;
+      }
+      updateEquipamentosDropdown();
+
+      const filterChWrap = document.getElementById("lista-loja-filter-wrap");
+      const filterChSelect = document.getElementById("filter-chamados-loja");
+      const filterNtWrap = document.getElementById("notas-loja-filter-wrap");
+      const filterNtSelect = document.getElementById("filter-notas-loja");
+
+      if (currentUser.role === "admin") {
+        filterChWrap.classList.remove("hidden");
+        filterNtWrap.classList.remove("hidden");
+        const optsFilter = `<option value="TODAS">Todas as Lojas</option>` + lojas.map(l => `<option value="${escapeHTML(l.nome)}">${escapeHTML(l.nome)}</option>`).join("");
+        const prevCh = filterChSelect.value;
+        const prevNt = filterNtSelect.value;
+        filterChSelect.innerHTML = optsFilter;
+        filterNtSelect.innerHTML = optsFilter;
+        if (prevCh) filterChSelect.value = prevCh;
+        if (prevNt) filterNtSelect.value = prevNt;
+      } else {
+        filterChWrap.classList.add("hidden");
+        filterNtWrap.classList.add("hidden");
+      }
+
+      let filtrados = currentFilter === "urgentes" ? urgentesAtivos : (currentFilter === "todos" ? chamados : chamados.filter(c => c.status === currentFilter));
+      if (currentUser.role === "admin" && filterChSelect.value && filterChSelect.value !== "TODAS") {
+        filtrados = filtrados.filter(c => normalizeKey(c.loja) === normalizeKey(filterChSelect.value));
+      }
+
+      document.getElementById("chamados-container").innerHTML = filtrados.map(c => {
+        const isAReceber = c.status === "a_receber";
+        const isDoneOrReceivable = isAReceber || c.status === "finalizados";
+        const isSel = selectedTicketIds.has(c.id);
+        const showCb = isAReceber && currentUser.role === "admin";
+        const safeId = escapeHTML(c.id);
+        const photosHtml = renderTicketPhotosHTML(c, "ticket");
+
+        return `
+          <div class="item-card ${c.prioridade === 'Urgente' && !isDoneOrReceivable ? 'urgent-card' : ''} ${isSel ? 'selected-ticket' : ''}">
+            <div class="item-header">
+              <div class="badge-group">
+                ${showCb ? `<input type="checkbox" class="ticket-select-checkbox" ${isSel ? "checked" : ""} onchange="toggleTicketSelection('${safeId}')" />` : ""}
+                <span class="badge ${getPriorityBadgeClass(c.prioridade)}">${escapeHTML(c.prioridade)}</span>
+                <span class="badge badge-st-${escapeHTML(c.status)}">${escapeHTML(statusLabels[c.status] || c.status)}</span>
+                ${isDoneOrReceivable && c.valorTotal > 0 ? `<span class="badge badge-price">${formatBRL(c.valorTotal)}</span>` : ""}
+                ${c.notaNumero ? `<span class="badge badge-status">${escapeHTML(c.notaNumero)}</span>` : ""}
+              </div>
+              <span class="badge badge-status">${escapeHTML(c.loja)}</span>
+            </div>
+            <div class="item-title" style="cursor:pointer;" onclick="viewTicket('${safeId}')">${escapeHTML(c.titulo)}</div>
+            <div class="item-meta">Equipamento: ${escapeHTML(c.equipamento)} • Aberto por: ${escapeHTML(c.autor)}</div>
+            <p class="item-desc-text">${escapeHTML(c.descricao)}</p>
+            ${isDoneOrReceivable && c.servicoRealizado ? `<div class="tech-report-box"><strong>Feito:</strong> ${escapeHTML(c.servicoRealizado)}</div>` : ""}
+            ${photosHtml}
+            <div class="item-actions">
+              <button class="btn-sm btn-view" onclick="viewTicket('${safeId}')">👁️ Abrir</button>
+              ${currentUser.role === "admin" ? `
+                <button class="btn-sm btn-status" onclick="openEditTicketModal('${safeId}')">✏️ Editar</button>
+                ${(c.status === "abertos" || c.status === "visualizado") ? `<button class="btn-sm btn-gold" onclick="updateStatus('${safeId}', 'andamento')">▶️ Iniciar</button>` : ""}
+                ${ticketActionsFor(c)}
+                <button class="btn-sm btn-del" onclick="deleteItem('chamados', '${safeId}')">🗑️</button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("") || `<p style="text-align:center;color:var(--muted);padding:20px;font-size:calc(14px * var(--escala));">Nenhum chamado encontrado.</p>`;
+
+      updateSelectionBar();
+
+      let notasFilt = notas;
+      if (currentUser.role === "admin" && filterNtSelect.value && filterNtSelect.value !== "TODAS") {
+        notasFilt = notasFilt.filter(n => normalizeKey(n.loja) === normalizeKey(filterNtSelect.value));
+      }
+
+      document.getElementById("notas-container").innerHTML = notasFilt.map(n => {
+        const isPago = n.statusPagamento === "pago";
+        const safeNotaId = escapeHTML(n.id);
+        return `
+          <div class="item-card" style="border-left: 5px solid var(--yellow);">
+            <div class="item-header">
+              <div class="badge-group">
+                <span class="badge badge-price">${escapeHTML(n.numero)}</span>
+                <span class="badge ${isPago ? 'badge-nota-ok' : 'badge-nota-open'}">${isPago ? '✅ PAGO' : '⏳ EM ABERTO'}</span>
+              </div>
+              <span class="badge badge-status">${escapeHTML(n.loja)}</span>
+            </div>
+            <div class="item-title">${formatBRL(n.valorTotal)} <span style="font-size:calc(13px * var(--escala));color:var(--muted);">(${(n.itens || []).length} serviço(s))</span></div>
+            <div class="item-meta">Emitida em: ${escapeHTML(n.createdAt || "-")}</div>
+            <div class="item-actions">
+              <button class="btn-sm btn-status" onclick="viewNotaReceipt('${safeNotaId}')">📄 Ver Notinha</button>
+              ${currentUser.role === "admin" && !isPago ? `<button class="btn-sm btn-done" onclick="toggleNotaStatus('${safeNotaId}', 'pago')">✅ Baixa</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("") || `<p style="text-align:center;color:var(--muted);padding:20px;font-size:calc(14px * var(--escala));">Nenhuma nota encontrada.</p>`;
+
+      document.getElementById("lista-lojas").innerHTML = lojas.map(l => `
+        <div class="item-card">
+          <div class="item-title">${escapeHTML(l.nome)}</div>
+          <div class="item-meta">CNPJ: <strong>${escapeHTML(l.cnpj || '-')}</strong> | Login: <strong>${escapeHTML(l.user)}</strong> (${escapeHTML(l.authEmail || l.user + '@' + STORE_DOMAIN)})</div>
+          <button class="btn-sm btn-del" onclick="deleteItem('lojas', '${escapeHTML(l.id)}')">Excluir Loja</button>
+        </div>
+      `).join("") || `<p style="color:var(--muted);font-size:calc(13px * var(--escala));">Nenhuma loja cadastrada.</p>`;
+
+      document.getElementById("lista-equipamentos").innerHTML = equipamentos.map(eq => `
+        <div class="item-card">
+          <div class="item-title">${escapeHTML(eq.nome)}</div>
+          <div class="item-meta">Loja: ${escapeHTML(eq.loja)} • ${escapeHTML(eq.modelo || '')}</div>
+          <button class="btn-sm btn-del" onclick="deleteItem('equipamentos', '${escapeHTML(eq.id)}')">Excluir</button>
+        </div>
+      `).join("") || `<p style="color:var(--muted);font-size:calc(13px * var(--escala));">Nenhum equipamento cadastrado.</p>`;
+    }
+
+    function ticketActionsFor(c) {
+      const safeId = escapeHTML(c.id);
+      if (c.status === "andamento") {
+        return `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">✅ Concluir</button>`;
+      }
+      if (c.status === "a_receber") {
+        return `<button class="btn-sm btn-gold" onclick="openPriceModal('${safeId}')">💰 Valor</button>`;
+      }
+      if (c.status === "finalizados") {
+        return `
+          <button class="btn-sm btn-gold" onclick="openPriceModal('${safeId}')">💰 Valor</button>
+          <button class="btn-sm btn-receivable" onclick="updateStatus('${safeId}', 'a_receber')">↩️ Mover p/ A Receber</button>
+        `;
+      }
+      return "";
+    }
+  </script>
+</body>
+</html>
