@@ -57,35 +57,6 @@
       transition: background 0.3s, color 0.3s;
     }
 
-    #splash-screen {
-      position: fixed;
-      inset: 0;
-      background: var(--navy);
-      z-index: 999;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-      transition: opacity 0.35s ease;
-    }
-
-    .splash-logo-wrap {
-      width: 110px;
-      height: 110px;
-      border-radius: 50%;
-      border: 3px solid var(--yellow);
-      margin-bottom: 20px;
-      overflow: hidden;
-      background: var(--navy-light);
-      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4), inset 0 2px 6px rgba(255, 255, 255, 0.4);
-    }
-
-    .splash-logo-wrap img { width: 100%; height: 100%; object-fit: contain; }
-    .splash-title { font-size: 24px; font-weight: 900; color: #FFFFFF; margin-bottom: 6px; }
-    .splash-slogan { display: inline-block; background: var(--yellow); color: #0F294A; font-size: 11px; font-weight: 900; padding: 6px 16px; border-radius: 20px; margin-bottom: 30px; }
-
     .auth-wrapper {
       min-height: 100vh;
       display: none;
@@ -149,6 +120,41 @@
     }
     .form-control:focus { border-color: var(--yellow); }
 
+    .photo-picker-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-photo-action {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 13px 10px;
+      border-radius: 14px;
+      font-size: calc(13px * var(--escala));
+      font-weight: 800;
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      border-bottom: 3px solid #CBD5E1;
+      background: var(--bg-light);
+      color: var(--text);
+      transition: transform 0.1s ease;
+    }
+    .btn-photo-action.camera-btn {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy-light);
+      border-bottom-color: #071426;
+    }
+    .btn-photo-action:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+    }
+    body.dark-mode .btn-photo-action:not(.camera-btn) {
+      border-bottom-color: #060D17;
+    }
+
     .btn-primary {
       width: 100%;
       padding: 15px;
@@ -193,7 +199,6 @@
 
     #app-view { display: none; min-height: 100vh; background: var(--bg-light); padding-bottom: 95px; }
 
-    /* Barra Superior Clara & Clean com Profundidade */
     .topbar {
       background: #FFFFFF;
       color: #0F294A;
@@ -332,7 +337,6 @@
 
     .container { max-width: 720px; margin: 0 auto; padding: 18px 16px; }
 
-    /* Cartões Arredondados com Relevo Suave 3D */
     .hero-card {
       background: var(--card-bg);
       border-radius: 24px;
@@ -375,7 +379,6 @@
 
     .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 20px; }
 
-    /* Cards de Estatística Inspirados na Referência + Relevo 3D */
     .stat-card {
       background: var(--card-bg);
       border-radius: 24px;
@@ -453,6 +456,7 @@
     .badge-st-abertos { background: #FEF3C7; color: #B45309; }
     .badge-st-visualizado { background: #DBEAFE; color: #1D4ED8; }
     .badge-st-andamento { background: #EDE9FE; color: #6D28D9; }
+    .badge-st-a_receber { background: #FFEDD5; color: #C2410C; }
     .badge-st-finalizados { background: #D1FAE5; color: #047857; }
     .badge-st-nao_atendidos { background: #FEE2E2; color: #B91C1C; }
     .badge-price { background: var(--navy); color: var(--yellow); }
@@ -480,7 +484,6 @@
       color: var(--success);
     }
 
-    /* Grade de Múltiplas Fotos */
     .ticket-photos-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
@@ -599,7 +602,6 @@
     .receipt-footer { background: #0F294A; padding: 14px 16px; text-align: center; font-size: 11px; color: #E2E8F0; }
     .signature-line { border-top: 1px solid rgba(255, 255, 255, 0.45); width: 75%; margin: 22px auto 4px; padding-top: 4px; font-size: 11px; color: #CBD5E1; }
 
-    /* Barra Inferior Limpa & Arredondada */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -631,13 +633,6 @@
   </style>
 </head>
 <body>
-
-  <div id="splash-screen">
-    <div class="splash-logo-wrap"><img src="logo.png" alt="A&R" onerror="this.style.display='none'" /></div>
-    <div class="splash-title">A&R Manutenção</div>
-    <div class="splash-slogan">⚡ SOLUÇÕES RÁPIDAS E PRECISAS</div>
-    <div class="splash-loader-bar" style="width:180px;height:5px;background:rgba(255,255,255,0.15);border-radius:10px;overflow:hidden;position:relative;"></div>
-  </div>
 
   <div id="login-view" class="auth-wrapper">
     <div class="login-card">
@@ -714,7 +709,8 @@
           <div class="nav-item" data-nav="abertos" onclick="navigate('abertos')">🎫 Em aberto</div>
           <div class="nav-item" data-nav="visualizado" onclick="navigate('visualizado')">👁️ Visualizado</div>
           <div class="nav-item" data-nav="andamento" onclick="navigate('andamento')">⏳ Em andamento</div>
-          <div class="nav-item" data-nav="finalizados" onclick="navigate('finalizados')">✅ Finalizados</div>
+          <div class="nav-item" data-nav="a_receber" onclick="navigate('a_receber')">💰 A Receber</div>
+          <div class="nav-item" data-nav="finalizados" onclick="navigate('finalizados')">✅ Finalizados (Pagos)</div>
           <div class="nav-item" data-nav="nao_atendidos" onclick="navigate('nao_atendidos')">🚫 Não atendidos</div>
           <div class="nav-section">Faturamento</div>
           <div class="nav-item" data-nav="notas" onclick="navigate('notas')">🧾 Notas de Serviço</div>
@@ -771,17 +767,17 @@
             <div class="stat-value" id="count-andamento" style="color:var(--purple);">0</div>
             <div class="stat-link">Ver detalhes →</div>
           </div>
+          <div class="stat-card" onclick="navigate('a_receber')">
+            <div class="stat-icon-box" style="background:#FFEDD5;">💰</div>
+            <div class="stat-label">A Receber</div>
+            <div class="stat-value" id="count-a-receber" style="color:#EA580C;">0</div>
+            <div class="stat-link">Valores e Notas →</div>
+          </div>
           <div class="stat-card" onclick="navigate('finalizados')">
             <div class="stat-icon-box" style="background:#DCFCE7;">✅</div>
             <div class="stat-label">Finalizados</div>
             <div class="stat-value" id="count-finalizados" style="color:var(--success);">0</div>
-            <div class="stat-link">Ver detalhes →</div>
-          </div>
-          <div class="stat-card" onclick="navigate('nao_atendidos')">
-            <div class="stat-icon-box" style="background:#FEE2E2;">🚫</div>
-            <div class="stat-label">Não atendidos</div>
-            <div class="stat-value" id="count-nao-atendidos" style="color:var(--danger);">0</div>
-            <div class="stat-link">Ver detalhes →</div>
+            <div class="stat-link">Pagos / Quitados →</div>
           </div>
           <div class="stat-card" onclick="navigate('notas')" style="border: 1.5px solid var(--yellow);">
             <div class="stat-icon-box" style="background:#FEF9C3; color:#0F294A;">🧾</div>
@@ -833,7 +829,12 @@
             </div>
             <div class="form-group">
               <label>Fotos do Problema (Opcional — até 6 fotos)</label>
-              <input type="file" id="ch-foto" accept="image/*" multiple class="form-control" onchange="handlePhotoCompress(event, 'ticket')" />
+              <input type="file" id="ch-foto-cam" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoCompress(event, 'ticket')" />
+              <input type="file" id="ch-foto" accept="image/*" multiple style="display:none;" onchange="handlePhotoCompress(event, 'ticket')" />
+              <div class="photo-picker-row">
+                <button type="button" class="btn-photo-action camera-btn" onclick="document.getElementById('ch-foto-cam').click()">📷 Tirar Foto</button>
+                <button type="button" class="btn-photo-action" onclick="document.getElementById('ch-foto').click()">🖼️ Escolher Arquivo</button>
+              </div>
               <div id="photo-preview-box" class="photo-preview-box">
                 <div id="photo-preview-grid" class="multi-preview-grid"></div>
                 <button type="button" class="btn-sm btn-del" style="margin-top:8px;" onclick="clearPhoto('ticket')">Remover Todas as Fotos</button>
@@ -858,8 +859,8 @@
             <label for="filter-chamados-loja">🏪 Filtrar por Loja / Cliente</label>
             <select id="filter-chamados-loja" class="form-control" onchange="onChangeChamadosLojaFilter()"></select>
           </div>
-          <div id="finalizados-hint" class="hidden" style="background:rgba(59,130,246,0.1);border:1px solid #3B82F6;color:var(--info);padding:12px;border-radius:14px;font-size:calc(13px * var(--escala));margin-bottom:14px;">
-            💡 <strong>Emitir Notinha:</strong> Selecione a loja acima, defina os valores e marque as caixinhas dos serviços que deseja juntar no recibo.
+          <div id="a-receber-hint" class="hidden" style="background:rgba(59,130,246,0.1);border:1px solid #3B82F6;color:var(--info);padding:12px;border-radius:14px;font-size:calc(13px * var(--escala));margin-bottom:14px;">
+            💡 <strong>Emitir Notinha:</strong> Selecione a loja acima, defina os valores e marque as caixinhas dos serviços que deseja juntar no recibo. Após dar baixa na nota como <strong>PAGO</strong>, eles vão automaticamente para <strong>Finalizados</strong>.
           </div>
           <button class="btn-primary" style="margin-bottom:14px;" onclick="navigate('novo-chamado')">+ Novo chamado</button>
           <div id="chamados-container"></div>
@@ -870,7 +871,7 @@
         <div class="section-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
             <div class="section-title" style="margin-bottom:0;">🧾 Notas de Serviço</div>
-            <button id="btn-new-nota-shortcut" class="btn-sm btn-gold" onclick="navigate('finalizados')">+ Montar Nova Notinha</button>
+            <button id="btn-new-nota-shortcut" class="btn-sm btn-gold" onclick="navigate('a_receber')">+ Montar Nova Notinha</button>
           </div>
           <div id="notas-loja-filter-wrap" class="store-filter-box hidden">
             <label for="filter-notas-loja">🏪 Filtrar Recibos por Loja</label>
@@ -962,7 +963,7 @@
     <div id="finish-ticket-modal" class="modal-overlay" onclick="closeModalById('finish-ticket-modal', event)">
       <div class="modal-box" onclick="event.stopPropagation()">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <strong style="font-size:calc(17px * var(--escala));">✅ Finalizar Chamado</strong>
+          <strong style="font-size:calc(17px * var(--escala));">✅ Concluir Serviço (Enviar p/ A Receber)</strong>
           <button onclick="closeModalById('finish-ticket-modal')" style="background:var(--border);color:var(--text);border:none;width:34px;height:34px;border-radius:10px;font-weight:800;cursor:pointer;">✕</button>
         </div>
         <form id="form-finish-ticket">
@@ -977,8 +978,13 @@
             <textarea id="finish-pecas" class="form-control" rows="2" placeholder="Nenhuma peça trocada"></textarea>
           </div>
           <div class="form-group">
-            <label for="finish-fotos">📸 Fotos do Serviço Concluído (Opcional — até 6 fotos)</label>
-            <input type="file" id="finish-fotos" accept="image/*" multiple class="form-control" onchange="handlePhotoCompress(event, 'finish')" />
+            <label>📸 Fotos do Serviço Concluído (Opcional — até 6 fotos)</label>
+            <input type="file" id="finish-fotos-cam" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoCompress(event, 'finish')" />
+            <input type="file" id="finish-fotos" accept="image/*" multiple style="display:none;" onchange="handlePhotoCompress(event, 'finish')" />
+            <div class="photo-picker-row">
+              <button type="button" class="btn-photo-action camera-btn" onclick="document.getElementById('finish-fotos-cam').click()">📷 Tirar Foto</button>
+              <button type="button" class="btn-photo-action" onclick="document.getElementById('finish-fotos').click()">🖼️ Escolher Arquivo</button>
+            </div>
             <div id="finish-photo-preview-box" class="photo-preview-box">
               <div id="finish-photo-preview-grid" class="multi-preview-grid"></div>
               <button type="button" class="btn-sm btn-del" style="margin-top:8px;" onclick="clearPhoto('finish')">Remover Todas as Fotos</button>
@@ -1111,7 +1117,7 @@
 
     <nav class="bottom-nav">
       <div class="bottom-item active" data-bnav="dashboard" onclick="navigate('dashboard')"><span class="bottom-icon">🕒</span>Dashboard</div>
-      <div class="bottom-item" data-bnav="abertos" onclick="navigate('abertos')"><span class="bottom-icon">🎫</span>Em aberto</div>
+      <div class="bottom-item" data-bnav="a_receber" onclick="navigate('a_receber')"><span class="bottom-icon">💰</span>A Receber</div>
       <div class="bottom-item" data-bnav="finalizados" onclick="navigate('finalizados')"><span class="bottom-icon">✅</span>Finalizados</div>
       <div class="bottom-item" data-bnav="notas" onclick="navigate('notas')"><span class="bottom-icon">🧾</span>Notas</div>
     </nav>
@@ -1280,12 +1286,6 @@
       applyFontScale(currentFontScale);
 
       auth.onAuthStateChanged(async (firebaseUser) => {
-        const splash = document.getElementById("splash-screen");
-        if (splash && splash.style.display !== "none") {
-          splash.style.opacity = "0";
-          setTimeout(() => { splash.style.display = "none"; }, 350);
-        }
-
         if (firebaseUser) {
           const email = (firebaseUser.email || "").toLowerCase();
           if (email === ADMIN_EMAIL) {
@@ -1381,7 +1381,7 @@
           loggedIn = true;
           break;
         } catch (errAuth) {
-          // Testa próxima variação mapeada
+          // Testa próxima variação
         }
       }
 
@@ -1517,7 +1517,7 @@
         document.getElementById(id).classList.add("hidden");
       });
 
-      if (page !== "finalizados") {
+      if (page !== "a_receber") {
         document.getElementById("selection-floating-bar").style.display = "none";
       }
 
@@ -1527,20 +1527,21 @@
         document.getElementById("sec-novo-chamado").classList.remove("hidden");
       } else if (page === "notas") {
         document.getElementById("sec-notas").classList.remove("hidden");
-      } else if (["abertos", "visualizado", "andamento", "finalizados", "nao_atendidos", "urgentes", "todos"].includes(page)) {
+      } else if (["abertos", "visualizado", "andamento", "a_receber", "finalizados", "nao_atendidos", "urgentes", "todos"].includes(page)) {
         currentFilter = page;
         const titles = {
           abertos: "Chamados em Aberto",
           visualizado: "Chamados Visualizados",
           andamento: "Chamados em Andamento",
-          finalizados: "Chamados Finalizados",
+          a_receber: "💰 Serviços Concluídos (A Receber)",
+          finalizados: "✅ Chamados Finalizados (Pagos)",
           nao_atendidos: "Chamados Não Atendidos",
           urgentes: "🚨 Chamados Urgentes Ativos",
           todos: "Todos os Chamados"
         };
         document.getElementById("lista-titulo").textContent = titles[page];
-        const hint = document.getElementById("finalizados-hint");
-        if (page === "finalizados" && currentUser.role === "admin") {
+        const hint = document.getElementById("a-receber-hint");
+        if (page === "a_receber" && currentUser.role === "admin") {
           hint.classList.remove("hidden");
         } else {
           hint.classList.add("hidden");
@@ -1555,7 +1556,7 @@
     }
 
     function openUrgentList() {
-      const urgents = cachedChamados.filter(c => c.prioridade === "Urgente" && c.status !== "finalizados" && c.status !== "nao_atendidos");
+      const urgents = cachedChamados.filter(c => c.prioridade === "Urgente" && c.status !== "a_receber" && c.status !== "finalizados" && c.status !== "nao_atendidos");
       if (urgents.length === 1) {
         viewTicket(urgents[0].id);
       } else {
@@ -1682,10 +1683,12 @@
       if (type === "ticket") {
         compressedTicketPhotos = [];
         document.getElementById("ch-foto").value = "";
+        document.getElementById("ch-foto-cam").value = "";
         renderMultiPhotoPreviews("ticket");
       } else if (type === "finish") {
         compressedFinishPhotos = [];
         document.getElementById("finish-fotos").value = "";
+        document.getElementById("finish-fotos-cam").value = "";
         renderMultiPhotoPreviews("finish");
       } else if (type === "nota") {
         compressedNotaPhotoBase64 = "";
@@ -1784,11 +1787,13 @@
       } else if (newStatus === "andamento") {
         updates.startedAt = nowStr;
         updates.startedTimestamp = now;
-      } else if (newStatus === "finalizados") {
+      } else if (newStatus === "a_receber") {
         updates.finishedAt = nowStr;
         updates.finishedTimestamp = now;
         const startRef = (ticket && ticket.startedTimestamp) ? ticket.startedTimestamp : (ticket && ticket.timestamp ? ticket.timestamp : now);
         updates.durationMs = now - startRef;
+      } else if (newStatus === "finalizados") {
+        updates.paidAt = nowStr;
       } else if (newStatus === "nao_atendidos") {
         updates.closedAt = nowStr;
       }
@@ -1820,6 +1825,7 @@
       document.getElementById("finish-pecas").value = ticket.pecasTrocadas || "";
       compressedFinishPhotos = [...getFinishPhotos(ticket)];
       document.getElementById("finish-fotos").value = "";
+      document.getElementById("finish-fotos-cam").value = "";
       renderMultiPhotoPreviews("finish");
       document.getElementById("finish-ticket-modal").style.display = "flex";
     }
@@ -1844,7 +1850,9 @@
         const servico = document.getElementById("finish-servico").value.trim();
         const pecas = document.getElementById("finish-pecas").value.trim() || "Nenhuma peça trocada";
         const resumoNota = pecas !== "Nenhuma peça trocada" ? `Serviço: ${servico} | Peças: ${pecas}` : `Serviço: ${servico}`;
-        await updateStatus(id, "finalizados", {
+        const targetStatus = (ticket && ticket.status === "finalizados") ? "finalizados" : "a_receber";
+
+        await updateStatus(id, targetStatus, {
           servicoRealizado: servico,
           pecasTrocadas: pecas,
           obsTecnica: resumoNota,
@@ -1934,7 +1942,7 @@
 
     function updateSelectionBar() {
       const bar = document.getElementById("selection-floating-bar");
-      if (currentFilter !== "finalizados" || currentUser.role !== "admin" || selectedTicketIds.size === 0) {
+      if (currentFilter !== "a_receber" || currentUser.role !== "admin" || selectedTicketIds.size === 0) {
         bar.style.display = "none";
         return;
       }
@@ -2015,10 +2023,26 @@
     });
 
     async function toggleNotaStatus(notaId, newStatus) {
+      const nota = cachedNotas.find(n => n.id === notaId);
+      const nowStr = new Date().toLocaleString("pt-BR");
+
       await updateDocItem("notas_servico", notaId, {
         statusPagamento: newStatus,
-        paidAt: newStatus === "pago" ? new Date().toLocaleString("pt-BR") : ""
+        paidAt: newStatus === "pago" ? nowStr : ""
       });
+
+      if (nota && Array.isArray(nota.itens)) {
+        const nextTicketStatus = newStatus === "pago" ? "finalizados" : "a_receber";
+        for (const it of nota.itens) {
+          if (it.ticketId) {
+            await updateDocItem("chamados", it.ticketId, {
+              status: nextTicketStatus,
+              paidAt: newStatus === "pago" ? nowStr : ""
+            });
+          }
+        }
+      }
+
       if (document.getElementById("receipt-pdf-modal").style.display === "flex") viewNotaReceipt(notaId);
     }
 
@@ -2112,7 +2136,15 @@
 
       const safeId = escapeHTML(ticket.id);
       const photosHtml = renderTicketPhotosHTML(ticket, "zoom");
-      const statusLabels = { abertos: "Em aberto", visualizado: "Visualizado", andamento: "Em andamento", finalizados: "Finalizado", nao_atendidos: "Não atendido" };
+      const statusLabels = {
+        abertos: "Em aberto",
+        visualizado: "Visualizado",
+        andamento: "Em andamento",
+        a_receber: "A Receber",
+        finalizados: "Finalizado (Pago)",
+        nao_atendidos: "Não atendido"
+      };
+      const isDoneOrReceivable = ticket.status === "a_receber" || ticket.status === "finalizados";
 
       document.getElementById("ticket-modal-content").innerHTML = `
         <div class="item-header">
@@ -2125,16 +2157,16 @@
         <div class="item-title" style="font-size:calc(19px * var(--escala));margin-top:6px;">${escapeHTML(ticket.titulo)}</div>
         <div class="item-meta">Equipamento: ${escapeHTML(ticket.equipamento)}<br/>Aberto por: ${escapeHTML(ticket.autor)} em ${escapeHTML(ticket.createdAt || "-")}</div>
         <p class="item-desc-text" style="background:var(--bg-light);padding:12px;border-radius:14px;border:1px solid var(--border);">${escapeHTML(ticket.descricao)}</p>
-        ${ticket.status === "finalizados" && ticket.servicoRealizado ? `<div class="tech-report-box"><strong>Serviço:</strong> ${escapeHTML(ticket.servicoRealizado)}${ticket.pecasTrocadas ? `<br/><strong>Peças:</strong> ${escapeHTML(ticket.pecasTrocadas)}` : ""}</div>` : ""}
-        ${ticket.status === "finalizados" && ticket.durationMs ? `<div class="duration-pill">⏱️ Duração: ${formatDuration(ticket.durationMs)}</div>` : ""}
+        ${isDoneOrReceivable && ticket.servicoRealizado ? `<div class="tech-report-box"><strong>Serviço:</strong> ${escapeHTML(ticket.servicoRealizado)}${ticket.pecasTrocadas ? `<br/><strong>Peças:</strong> ${escapeHTML(ticket.pecasTrocadas)}` : ""}</div>` : ""}
+        ${isDoneOrReceivable && ticket.durationMs ? `<div class="duration-pill">⏱️ Duração: ${formatDuration(ticket.durationMs)}</div>` : ""}
         ${ticket.valorTotal > 0 ? `<div class="price-pill" style="display:block;margin-top:10px;">🧾 Valor: ${formatBRL(ticket.valorTotal)}</div>` : ""}
         ${photosHtml}
         ${currentUser.role === "admin" ? `
           <div class="item-actions" style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
             ${(ticket.status === "abertos" || ticket.status === "visualizado") ? `<button class="btn-sm btn-gold" onclick="updateStatus('${safeId}', 'andamento')">▶️ Iniciar</button>` : ""}
-            ${ticket.status === "andamento" ? `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">✅ Finalizar</button>` : ""}
-            ${ticket.status === "finalizados" ? `<button class="btn-sm btn-gold" onclick="openPriceModal('${safeId}')">💰 Valor</button>` : ""}
-            ${ticket.status === "finalizados" ? `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">📸 Editar Conclusão / Fotos</button>` : ""}
+            ${ticket.status === "andamento" ? `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">✅ Concluir Serviço</button>` : ""}
+            ${isDoneOrReceivable ? `<button class="btn-sm btn-gold" onclick="openPriceModal('${safeId}')">💰 Valor</button>` : ""}
+            ${isDoneOrReceivable ? `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">📸 Editar Conclusão / Fotos</button>` : ""}
             <button class="btn-sm btn-status" onclick="openEditTicketModal('${safeId}')">✏️ Editar</button>
             <button class="btn-sm btn-del" onclick="deleteItem('chamados', '${safeId}')">🗑️ Excluir</button>
           </div>
@@ -2264,11 +2296,11 @@
       document.getElementById("count-abertos").textContent = abertosList.length;
       document.getElementById("count-visualizado").textContent = chamados.filter(c => c.status === "visualizado").length;
       document.getElementById("count-andamento").textContent = chamados.filter(c => c.status === "andamento").length;
+      document.getElementById("count-a-receber").textContent = chamados.filter(c => c.status === "a_receber").length;
       document.getElementById("count-finalizados").textContent = chamados.filter(c => c.status === "finalizados").length;
-      document.getElementById("count-nao-atendidos").textContent = chamados.filter(c => c.status === "nao_atendidos").length;
       document.getElementById("count-notas").textContent = notas.length;
 
-      const urgentesAtivos = chamados.filter(c => c.prioridade === "Urgente" && c.status !== "finalizados" && c.status !== "nao_atendidos");
+      const urgentesAtivos = chamados.filter(c => c.prioridade === "Urgente" && c.status !== "a_receber" && c.status !== "finalizados" && c.status !== "nao_atendidos");
       const urgentBanner = document.getElementById("urgent-banner-dedicated");
       if (urgentesAtivos.length > 0) {
         urgentBanner.style.display = "block";
@@ -2279,7 +2311,14 @@
         urgentBanner.style.display = "none";
       }
 
-      const statusLabels = { abertos: "Em aberto", visualizado: "Visualizado", andamento: "Em andamento", finalizados: "Finalizado", nao_atendidos: "Não atendido" };
+      const statusLabels = {
+        abertos: "Em aberto",
+        visualizado: "Visualizado",
+        andamento: "Em andamento",
+        a_receber: "A Receber",
+        finalizados: "Finalizado",
+        nao_atendidos: "Não atendido"
+      };
 
       document.getElementById("recent-chamados-container").innerHTML = chamados.slice(0, 5).map(c => `
         <div class="recent-row" onclick="viewTicket('${escapeHTML(c.id)}')">
@@ -2332,27 +2371,29 @@
       }
 
       document.getElementById("chamados-container").innerHTML = filtrados.map(c => {
-        const isFin = c.status === "finalizados";
+        const isAReceber = c.status === "a_receber";
+        const isDoneOrReceivable = isAReceber || c.status === "finalizados";
         const isSel = selectedTicketIds.has(c.id);
-        const showCb = isFin && currentUser.role === "admin";
+        const showCb = isAReceber && currentUser.role === "admin";
         const safeId = escapeHTML(c.id);
         const photosHtml = renderTicketPhotosHTML(c, "ticket");
 
         return `
-          <div class="item-card ${c.prioridade === 'Urgente' && !isFin ? 'urgent-card' : ''} ${isSel ? 'selected-ticket' : ''}">
+          <div class="item-card ${c.prioridade === 'Urgente' && !isDoneOrReceivable ? 'urgent-card' : ''} ${isSel ? 'selected-ticket' : ''}">
             <div class="item-header">
               <div class="badge-group">
                 ${showCb ? `<input type="checkbox" class="ticket-select-checkbox" ${isSel ? "checked" : ""} onchange="toggleTicketSelection('${safeId}')" />` : ""}
                 <span class="badge ${getPriorityBadgeClass(c.prioridade)}">${escapeHTML(c.prioridade)}</span>
                 <span class="badge badge-st-${escapeHTML(c.status)}">${escapeHTML(statusLabels[c.status] || c.status)}</span>
-                ${isFin && c.valorTotal > 0 ? `<span class="badge badge-price">${formatBRL(c.valorTotal)}</span>` : ""}
+                ${isDoneOrReceivable && c.valorTotal > 0 ? `<span class="badge badge-price">${formatBRL(c.valorTotal)}</span>` : ""}
+                ${c.notaNumero ? `<span class="badge badge-status">${escapeHTML(c.notaNumero)}</span>` : ""}
               </div>
               <span class="badge badge-status">${escapeHTML(c.loja)}</span>
             </div>
             <div class="item-title" style="cursor:pointer;" onclick="viewTicket('${safeId}')">${escapeHTML(c.titulo)}</div>
             <div class="item-meta">Equipamento: ${escapeHTML(c.equipamento)} • Aberto por: ${escapeHTML(c.autor)}</div>
             <p class="item-desc-text">${escapeHTML(c.descricao)}</p>
-            ${isFin && c.servicoRealizado ? `<div class="tech-report-box"><strong>Feito:</strong> ${escapeHTML(c.servicoRealizado)}</div>` : ""}
+            ${isDoneOrReceivable && c.servicoRealizado ? `<div class="tech-report-box"><strong>Feito:</strong> ${escapeHTML(c.servicoRealizado)}</div>` : ""}
             ${photosHtml}
             <div class="item-actions">
               <button class="btn-sm btn-view" onclick="viewTicket('${safeId}')">👁️ Abrir</button>
@@ -2416,9 +2457,9 @@
     function ticketActionsFor(c) {
       const safeId = escapeHTML(c.id);
       if (c.status === "andamento") {
-        return `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">✅ Finalizar</button>`;
+        return `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">✅ Concluir</button>`;
       }
-      if (c.status === "finalizados") {
+      if (c.status === "a_receber" || c.status === "finalizados") {
         return `<button class="btn-sm btn-gold" onclick="openPriceModal('${safeId}')">💰 Valor</button>`;
       }
       return "";
