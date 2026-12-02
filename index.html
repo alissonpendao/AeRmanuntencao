@@ -558,6 +558,7 @@
     .btn-status { background: var(--navy-light); color: #FFFFFF; }
     .btn-done { background: var(--success); color: #FFFFFF; }
     .btn-gold { background: linear-gradient(180deg, #FFE44D 0%, #FFD700 100%); color: #0F294A; font-weight: 800; border-bottom-color: #C59B00; }
+    .btn-receivable { background: #EA580C; color: #FFFFFF; }
     .btn-unattended { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid var(--danger); }
     .btn-del { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
 
@@ -1788,10 +1789,13 @@
         updates.startedAt = nowStr;
         updates.startedTimestamp = now;
       } else if (newStatus === "a_receber") {
-        updates.finishedAt = nowStr;
-        updates.finishedTimestamp = now;
-        const startRef = (ticket && ticket.startedTimestamp) ? ticket.startedTimestamp : (ticket && ticket.timestamp ? ticket.timestamp : now);
-        updates.durationMs = now - startRef;
+        if (!ticket || !ticket.finishedAt) {
+          updates.finishedAt = nowStr;
+          updates.finishedTimestamp = now;
+          const startRef = (ticket && ticket.startedTimestamp) ? ticket.startedTimestamp : (ticket && ticket.timestamp ? ticket.timestamp : now);
+          updates.durationMs = now - startRef;
+        }
+        updates.paidAt = "";
       } else if (newStatus === "finalizados") {
         updates.paidAt = nowStr;
       } else if (newStatus === "nao_atendidos") {
@@ -2165,6 +2169,7 @@
           <div class="item-actions" style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
             ${(ticket.status === "abertos" || ticket.status === "visualizado") ? `<button class="btn-sm btn-gold" onclick="updateStatus('${safeId}', 'andamento')">▶️ Iniciar</button>` : ""}
             ${ticket.status === "andamento" ? `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">✅ Concluir Serviço</button>` : ""}
+            ${ticket.status === "finalizados" ? `<button class="btn-sm btn-receivable" onclick="updateStatus('${safeId}', 'a_receber')">↩️ Mover p/ A Receber</button>` : ""}
             ${isDoneOrReceivable ? `<button class="btn-sm btn-gold" onclick="openPriceModal('${safeId}')">💰 Valor</button>` : ""}
             ${isDoneOrReceivable ? `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">📸 Editar Conclusão / Fotos</button>` : ""}
             <button class="btn-sm btn-status" onclick="openEditTicketModal('${safeId}')">✏️ Editar</button>
@@ -2459,8 +2464,14 @@
       if (c.status === "andamento") {
         return `<button class="btn-sm btn-done" onclick="openFinishTicketModal('${safeId}')">✅ Concluir</button>`;
       }
-      if (c.status === "a_receber" || c.status === "finalizados") {
+      if (c.status === "a_receber") {
         return `<button class="btn-sm btn-gold" onclick="openPriceModal('${safeId}')">💰 Valor</button>`;
+      }
+      if (c.status === "finalizados") {
+        return `
+          <button class="btn-sm btn-gold" onclick="openPriceModal('${safeId}')">💰 Valor</button>
+          <button class="btn-sm btn-receivable" onclick="updateStatus('${safeId}', 'a_receber')">↩️ Mover p/ A Receber</button>
+        `;
       }
       return "";
     }
