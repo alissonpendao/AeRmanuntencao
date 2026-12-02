@@ -1303,12 +1303,7 @@
       stopRealtimeListeners();
       if (!currentUser) return;
 
-      const userEmail = (currentUser.email || "").toLowerCase();
-      const chamadosQuery = currentUser.role === "admin"
-        ? db.collection("chamados")
-        : db.collection("chamados").where("lojaEmail", "==", userEmail);
-
-      unsubscribeChamados = chamadosQuery.onSnapshot((snap) => {
+      unsubscribeChamados = db.collection("chamados").onSnapshot((snap) => {
         cachedChamados = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         setLocal("chamados", cachedChamados);
         setSyncBadge(true, "● Nuvem Sincronizada");
@@ -1318,11 +1313,7 @@
         setSyncBadge(false, "● Erro Nuvem: " + (err.code || "permissão"));
       });
 
-      const notasQuery = currentUser.role === "admin"
-        ? db.collection("notas_servico")
-        : db.collection("notas_servico").where("lojaEmail", "==", userEmail);
-
-      unsubscribeNotas = notasQuery.onSnapshot((snap) => {
+      unsubscribeNotas = db.collection("notas_servico").onSnapshot((snap) => {
         cachedNotas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         setLocal("notas_servico", cachedNotas);
         renderUI();
@@ -1755,12 +1746,7 @@
 
     async function fetchCollection(col) {
       try {
-        let snap;
-        if (currentUser && currentUser.role !== "admin" && (col === "chamados" || col === "notas_servico")) {
-          snap = await db.collection(col).where("lojaEmail", "==", currentUser.email.toLowerCase()).get();
-        } else {
-          snap = await db.collection(col).get();
-        }
+        const snap = await db.collection(col).get();
         const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         setLocal(col, data);
         setSyncBadge(true, "● Nuvem Sincronizada");
